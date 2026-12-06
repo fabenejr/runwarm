@@ -3,7 +3,7 @@ import { once } from 'node:events'
 import { Pool } from './pool.js'
 import { messages, receive, send } from './protocol.js'
 
-export async function startCoordinator(profileURL, size, metrics, { path, token, timeoutMs }) {
+export async function startCoordinator(profileURL, size, metrics, { path, token, timeoutMs, prewarm = 0 }) {
   const pool = new Pool(profileURL, size, metrics, timeoutMs)
   const sessions = new Set()
   const sockets = new Set()
@@ -28,7 +28,9 @@ export async function startCoordinator(profileURL, size, metrics, { path, token,
       slot = await pool.acquire(controller.signal)
       metrics?.record('queueWait', performance.now() - queuedAt)
       controller.signal.throwIfAborted()
+      const preparedAt = metrics && performance.now()
       const app = await pool.prepare(slot, hello.caseName)
+      metrics?.record('prepare', performance.now() - preparedAt)
       controller.signal.throwIfAborted()
       send(socket, app)
       const request = await receive(stream)
@@ -36,6 +38,9 @@ export async function startCoordinator(profileURL, size, metrics, { path, token,
       const resetAt = metrics && performance.now()
       try {
         await slot.worker.command('reset', hello.caseName)
+      } catch (error) {
+        metrics?.resetFailed()
+        throw error
       } finally {
         metrics?.record('reset', performance.now() - resetAt)
       }
@@ -45,6 +50,7 @@ export async function startCoordinator(profileURL, size, metrics, { path, token,
         // The case already failed with the original error, so a failed stop is not reported.
         await slot.worker.retire().catch(() => {})
         slot.worker = null
+        metrics?.workerDiscarded()
       }
       if (!socket.destroyed && socket.writable) send(socket, { error: error.message })
     } finally {
@@ -64,6 +70,10 @@ export async function startCoordinator(profileURL, size, metrics, { path, token,
   // processes without waiting for this function to resolve.
   server.listen(path)
   await once(server, 'listening')
+  // Starts applications in the background while tap loads the test files. A failed
+  // warm-up is not reported here: the next test that needs the application starts
+  // a new worker and sees the real error.
+  if (prewarm > 0) pool.warm(prewarm)
   return {
     async close() {
       const closed = new Promise(resolve => server.close(resolve))

@@ -13,7 +13,10 @@ export async function withApp(caseName, run) {
   const path = process.env.RUNWARM_SOCKET
   const token = process.env.RUNWARM_TOKEN
   if (!path || !token) {
-    throw new Error('RunWarm is not running. Add the runwarm/plugin tap plugin and set app-profile')
+    if (process.env.RUNWARM_IDLE) {
+      throw new Error('RunWarm is idle: the plugin is loaded but there is no profile. Pass --app-profile=<module> or set app-profile in .taprc')
+    }
+    throw new Error('RunWarm is not running. Add the runwarm/plugin tap plugin (npx tap plugin add runwarm/plugin) and set app-profile')
   }
   const socket = connect(path)
   try {
