@@ -15,7 +15,8 @@ export async function startCoordinator(profileURL, size, metrics, { path, token,
       if (reportedGlobals.has(key)) continue
       reportedGlobals.add(key)
       process.stderr.write('runwarm: the application worker gained the global ' + JSON.stringify(key) +
-        ' by the end of "' + caseName + '"; state kept in globals is shared by every case in that worker\n')
+        ' by the end of "' + caseName + '"' + (instances > 1 ? ' (or of a case running at the same time)' : '') +
+        '; state kept in globals is shared by every case in that worker\n')
     }
   }
 
