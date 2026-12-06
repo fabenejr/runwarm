@@ -29,7 +29,7 @@ const { values } = parseArgs({
   },
 })
 const { framework: frameworkId, resources: collectResources, mode: requestedModes, ...numericOptions } = values
-if (collectResources && process.platform !== 'linux') throw new Error('--resources requires Linux')
+if (collectResources && !['linux', 'win32'].includes(process.platform)) throw new Error('--resources requires Linux or Windows')
 for (const mode of requestedModes) {
   if (!supportedModes.includes(mode)) {
     throw new Error('Unknown benchmark mode: ' + mode + '. Expected ' + supportedModes.join(', '))
@@ -134,6 +134,10 @@ try {
     const resources = collectResources ? {
       medianCpuSeconds: median(samples.map(run => run.resources.cpuSeconds)),
       medianPeakTreePssKiB: median(samples.map(run => run.resources.peakTreePssKiB)),
+      // Whole tap process tree, and only the RunWarm application workers in it.
+      medianPeakTreeMemoryKiB: median(samples.map(run => run.resources.peakTreeMemoryKiB)),
+      medianPeakAppMemoryKiB: median(samples.map(run => run.resources.peakAppMemoryKiB)),
+      memoryKind: samples[0].resources.memoryKind,
     } : undefined
     return {
       mode,
