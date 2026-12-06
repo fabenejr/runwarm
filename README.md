@@ -63,6 +63,7 @@ Pass them on the command line or set them in `.taprc`.
 | `app-workers` | `1` | Maximum number of running applications |
 | `app-metrics` | off | Write one `runwarm metrics: {...}` JSON line to stderr when the run ends. The default tap reporter hides the runner's stderr, so use `2>&1` or `app-metrics-file` |
 | `app-metrics-file` | none | Write the same metrics as JSON to this file when the run ends. It works without `app-metrics` |
+| `app-instances` | `1` | Cases each worker serves at the same time, each with an application instance of its own. Above `1` needs a profile with `instance` and `dispose` hooks, see [Isolated instances](#isolated-instances) |
 | `app-prewarm` | `0` | Number of applications to start in the background before the first test asks for one, up to `app-workers`. Use it when `start` is slow. The applications start even if no test calls `withApp` |
 | `app-timeout` | `30` | Seconds each profile hook may take, including `start`. A worker that runs over is discarded |
 
@@ -72,9 +73,9 @@ app-workers: 4
 disable-coverage: true
 ```
 
-`app-workers` limits running applications and tap's `--jobs` limits concurrent test files.
+`app-workers` limits running application processes, `app-instances` limits the cases each of them serves at once, and tap's `--jobs` limits concurrent test files.
 
-The metrics report includes total duration, workers started and discarded, failed resets, completed bootstrap hooks, time waiting for a free worker (`queueWait`), time to prepare a worker for a case (`prepare`, which includes `start` for the first case that reaches a new worker), reset round-trip time and the highest peak RSS of any application process. The `reset` timings count every attempt, including failed ones, and `resetFailures` counts the failures.
+The metrics report includes total duration, workers started and discarded, failed resets, the highest number of cases served at once (`peakConcurrentCases`), globals left behind by isolated cases (`isolationWarnings`), each worker's cold start split into process start (`processStart`), profile import (`profileImport`) and the `start` or `boot` hook (`bootstrap`), time waiting for a free worker (`queueWait`), time to prepare a worker for a case (`prepare`, which includes `start` for the first case that reaches a new worker, or `instance` for isolated profiles), reset round-trip time (`dispose` for isolated profiles) and the highest peak RSS of any application process. The `reset` timings count every attempt, including failed ones, and `resetFailures` counts the failures.
 
 ## Define an application profile
 
@@ -91,6 +92,50 @@ The application runs in a plain Node.js process, without the loaders tap adds to
 
 Each worker gets a fresh UUID. A profile can use it to isolate database schemas or queues across workers. Include caches and fakes in the reset, and arrange cleanup for external resources that can outlive a crashed worker.
 
+### Isolated instances
+
+Importing a framework and the application's modules is usually most of a cold start: about 80 ms for Express or Fastify and over 300 ms for NestJS before `start` even runs. An isolated profile pays that once per worker in `boot`, then gives every case a fresh application instance, which takes about 1 ms once the worker is warm. With `app-instances` above `1`, one worker serves several cases at the same time, and a case never waits for a reset.
+
+```js
+import Fastify from 'fastify'
+import { defineAppProfile } from 'runwarm'
+import { connectDatabase, createSchema, routes } from '../src/app.js'
+
+export default defineAppProfile({
+  // Once per worker: everything slow and read-only, such as a database pool.
+  async boot() {
+    return { db: await connectDatabase() }
+  },
+  // Once per case: everything the case can change.
+  async instance({ db }, { instanceId }) {
+    const schema = 'case_' + instanceId.replaceAll('-', '_')
+    await createSchema(db, schema)
+    const server = Fastify()
+    server.register(routes, { db, schema })
+    return { server, schema, url: await server.listen({ host: '127.0.0.1', port: 0 }) }
+  },
+  async dispose({ db }, { server, schema }) {
+    await server.close()
+    await db.query('DROP SCHEMA ' + schema + ' CASCADE')
+  },
+  shutdown: ({ db }) => db.end(),
+})
+```
+
+| Hook | Responsibility |
+| --- | --- |
+| `boot({ workerId })` | Optional. Create the state every case may share and none may change. Its result is passed to the other hooks. |
+| `instance(shared, { workerId, instanceId, caseName })` | Build an application for one case and return an object with its `url`. `instanceId` is unique within the run. |
+| `dispose(shared, instance, { workerId, instanceId, caseName })` | Close the instance and remove what it created. It also runs when the test disconnects early. |
+| `shutdown(shared)` | Optional. Release the shared state when the worker stops. |
+
+Cases share the worker's process, so isolation depends on where state lives:
+
+- Keep everything a case can change in its instance: in-memory stores, caches, fakes and the server itself. Module-level variables and `boot` state are shared by every case in the worker.
+- Give each instance its own slice of external state, such as a database schema, a transaction or a key prefix named after `instanceId`. Measure it: building a schema for every case can cost more than the reset it replaces.
+- RunWarm compares the worker's globals after each `dispose` with those present after `boot`, prints a warning naming any new global and the case it was found after, and counts it in `isolationWarnings`.
+- A failed `instance` or `dispose`, a timeout or a crash discards the worker, because its state is no longer known. Other cases already running in that worker finish first, unless the process died.
+
 The HTTPS example reads PEM files from `EXAMPLE_TLS_CERT` and `EXAMPLE_TLS_KEY`. Its acceptance test generates a temporary certificate and configures trust in the child processes with `NODE_EXTRA_CA_CERTS`.
 
 ### How the pool works
@@ -99,9 +144,9 @@ The HTTPS example reads PEM files from `EXAMPLE_TLS_CERT` and `EXAMPLE_TLS_KEY`.
 2. Each test file reserves a worker from the coordinator over a local socket.
 3. The coordinator sends lifecycle commands to the application worker over IPC, and the worker runs your profile.
 4. The test sends HTTP or HTTPS requests straight to the application.
-5. On release, the worker resets the application and takes the next case.
+5. On release, the worker resets the application, or disposes the case's instance, and takes the next case.
 
-The runner listens on a Unix socket in a private temporary directory, or on a named pipe on Windows, with a random token for each run. Workers start on demand and callers queue in arrival order when all are busy. Test requests go directly to the application. If preparation or reset fails, or the client disconnects during a reservation, the coordinator runs the worker's `stop` hook while it still responds and then discards it. Lifecycle commands time out after `app-timeout` seconds. A worker that times out is discarded without `stop`. Application workers do not inherit the pool's socket address and token.
+The runner listens on a Unix socket in a private temporary directory, or on a named pipe on Windows, with a random token for each run. Workers start on demand. A case goes to a running worker with room for it, even one that is still starting, before a new worker is started, and callers queue in arrival order when all are busy. Test requests go directly to the application. If preparation or reset fails, or the client disconnects during a reservation, the coordinator discards the worker: it takes no new cases, and once its current cases end it runs the `stop` hook while it still responds and is killed. The failing case gets its error without waiting for that. A disconnected case of an isolated profile only disposes its instance. Lifecycle commands time out after `app-timeout` seconds. A worker that times out is discarded without `stop`. Application workers do not inherit the pool's socket address and token.
 
 ## Troubleshooting
 

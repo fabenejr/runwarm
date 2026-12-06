@@ -138,6 +138,84 @@ describe('runwarm tap plugin', { skip }, () => {
     assert.equal(new Set((await events()).filter(row => row.event === 'start').map(row => row.pid)).size, 2)
   })
 
+  const isolatedProfile = 'test/fixtures/isolated-profile.js'
+
+  test('an isolated profile serves concurrent cases from one worker, each with its own instance', async t => {
+    const { env, events } = await scenario(t)
+    const result = await tap(runArgs(fixtures('isolated', 'customer'), {
+      profile: isolatedProfile, extra: ['--app-instances=4', '--app-metrics'],
+    }), env)
+    passed(result)
+    const report = JSON.parse(/^runwarm metrics: (.+)$/m.exec(result.stderr)[1])
+    assert.equal(report.workersStarted, 1)
+    assert.ok(report.peakConcurrentCases >= 3, 'cases did not overlap: ' + report.peakConcurrentCases)
+    assert.equal(report.reset.count, 4)
+    assert.equal(report.isolationWarnings, 0)
+    assert.ok(report.profileImport.count === 1 && report.processStart.count === 1)
+    const rows = await events()
+    assert.deepEqual(rows.filter(row => row.event === 'boot').length, 1)
+    const opened = rows.filter(row => row.event === 'instance').map(row => row.instanceId)
+    assert.equal(new Set(opened).size, 4)
+    assert.deepEqual(rows.filter(row => row.event === 'dispose').map(row => row.instanceId).toSorted(), opened.toSorted())
+    assert.equal(rows.at(-1).event, 'shutdown')
+    assert.equal(new Set(rows.map(row => row.pid)).size, 1)
+  })
+
+  test('a disconnected isolated case disposes its instance and keeps the worker', async t => {
+    const { env, events } = await scenario(t)
+    const file = await source('abandon-isolated.test.js', `
+      import t from 'tap'
+      import { fork } from 'node:child_process'
+      import { once } from 'node:events'
+      import { withApp } from 'runwarm'
+      t.test('an abandoned case leaves the worker in service', async t => {
+        const child = fork(new URL('../test/fixtures/abandon.js', import.meta.url), {
+          stdio: ['ignore', 'inherit', 'inherit', 'ipc'], execArgv: [],
+        })
+        const [worker] = await once(child, 'message')
+        await once(child, 'exit')
+        await withApp('next client', async ({ url, workerId }) => {
+          t.equal(workerId, worker)
+          t.same(await (await fetch(new URL('/orders', url))).json(), [])
+        })
+      })
+    `)
+    passed(await tap(runArgs([file], { profile: isolatedProfile, extra: ['--app-instances=2'] }), env))
+    // The abandoned instance may be disposed while the next case already has its own.
+    const rows = await events()
+    const count = event => rows.filter(row => row.event === event).length
+    assert.deepEqual([count('boot'), count('instance'), count('dispose')], [1, 2, 2])
+    assert.equal(rows.at(-1).event, 'shutdown')
+    assert.equal(new Set(rows.map(row => row.pid)).size, 1)
+  })
+
+  test('a failed instance discards the worker and the next case gets a fresh one', async t => {
+    const { env, events } = await scenario(t)
+    const file = await source('broken-instance.test.js', `
+      import t from 'tap'
+      import { withApp } from 'runwarm'
+      await t.test('broken instance', async t => {
+        await t.rejects(withApp(t.name, () => {}), /fixture instance failed/)
+      })
+      await t.test('next case', t => t.withApp(async ({ url }) => t.equal((await fetch(new URL('/orders', url))).status, 200)))
+    `)
+    passed(await tap(runArgs([file], { profile: isolatedProfile, extra: ['--app-instances=2'] }), env))
+    const rows = await events()
+    assert.equal(rows.filter(row => row.event === 'boot').length, 2)
+    assert.equal(new Set(rows.map(row => row.pid)).size, 2)
+  })
+
+  test('app-instances above 1 with a start/reset/stop profile fails the case', async t => {
+    const { env } = await scenario(t)
+    failed(await tap(runArgs([await passingCase()], { extra: ['--app-instances=2'] }), env),
+      /app-instances above 1 needs a profile with instance and dispose hooks/)
+  })
+
+  test('an invalid instance count fails the run', async t => {
+    const { env } = await scenario(t)
+    failed(await tap(runArgs([await passingCase()], { extra: ['--app-instances=0'] }), env), /app-instances must be a positive integer/)
+  })
+
   test('a disconnected client releases the slot and forces a fresh worker', async t => {
     const { env, events } = await scenario(t)
     passed(await tap(runArgs(fixtures('disconnect')), env))

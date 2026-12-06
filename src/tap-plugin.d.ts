@@ -4,6 +4,7 @@ export declare const config: {
   'app-metrics': { type: 'boolean'; description: string }
   'app-metrics-file': { type: 'string'; description: string }
   'app-prewarm': { type: 'number'; default: number; description: string }
+  'app-instances': { type: 'number'; default: number; description: string }
   'app-timeout': { type: 'number'; default: number; description: string }
 }
 

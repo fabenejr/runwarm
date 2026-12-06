@@ -9,9 +9,9 @@ function workerEnv() {
   return env
 }
 
-function startWorker(profileURL, metrics, timeoutMs) {
+function startWorker(profileURL, capacity, metrics, timeoutMs) {
   const workerId = randomUUID()
-  const args = [profileURL, workerId]
+  const args = [profileURL, workerId, String(capacity)]
   if (metrics) args.push('--metrics')
   const child = fork(new URL('./worker.js', import.meta.url), args, {
     stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
@@ -20,37 +20,43 @@ function startWorker(profileURL, metrics, timeoutMs) {
   })
   if (metrics) child.once('spawn', () => metrics.workerStarted())
   let dead = false
-  // Set when a command times out: the worker may still answer it later, so it gets no further commands.
-  let stuck = false
+  // Set when a command times out: the worker may be wedged, so it takes no new cases
+  // and is killed without running its stop hook.
+  let timedOut = false
+  let nextId = 0
+  const pending = new Map()
   const closed = new Promise(resolve => child.once('close', () => { dead = true; resolve() }))
-  // Async fork failures are also reported to any pending command.
-  child.on('error', () => {})
 
-  function command(action, caseName) {
-    if (dead || stuck || !child.connected) return Promise.reject(new Error('Worker unavailable'))
+  function failAll(error) {
+    for (const { finish } of pending.values()) finish(error)
+  }
+  child.on('message', ({ id, metrics: sample, ...message }) => {
+    if (sample) metrics?.observeWorker(sample)
+    // A reply that arrives after its command timed out has no pending entry and is dropped.
+    pending.get(id)?.finish(message.error ? new Error(message.error) : null, message)
+  })
+  child.once('exit', () => {
+    for (const { action, finish } of pending.values()) finish(new Error('Worker exited during ' + action))
+  })
+  // Async fork failures are reported to every pending command.
+  child.on('error', failAll)
+
+  function command(action, fields) {
+    if (dead || !child.connected) return Promise.reject(new Error('Worker unavailable'))
     return new Promise((resolve, reject) => {
+      const id = ++nextId
       function finish(error, value) {
         clearTimeout(timer)
-        child.off('message', onMessage)
-        child.off('exit', onExit)
-        child.off('error', onError)
+        pending.delete(id)
         if (error) reject(error)
         else resolve(value)
       }
-      const onMessage = ({ metrics: sample, ...message }) => {
-        if (sample) metrics?.observeWorker(sample)
-        finish(message.error ? new Error(message.error) : null, message)
-      }
-      const onExit = () => finish(new Error('Worker exited during ' + action))
-      const onError = error => finish(error)
       const timer = setTimeout(() => {
-        stuck = true
+        timedOut = true
         finish(new Error('Worker timeout during ' + action))
       }, timeoutMs)
-      child.once('message', onMessage)
-      child.once('exit', onExit)
-      child.once('error', onError)
-      child.send({ action, caseName }, error => { if (error) finish(error) })
+      pending.set(id, { action, finish })
+      child.send({ id, action, ...fields }, error => { if (error) finish(error) })
     })
   }
 
@@ -58,7 +64,7 @@ function startWorker(profileURL, metrics, timeoutMs) {
   // stop is reported after the process is gone.
   async function retire() {
     let failure
-    if (!dead && !stuck && child.connected) {
+    if (!dead && !timedOut && child.connected) {
       try {
         await command('stop')
       } catch (error) {
@@ -70,28 +76,62 @@ function startWorker(profileURL, metrics, timeoutMs) {
     if (failure) throw failure
   }
 
-  return { command, retire, get alive() { return child.connected && !dead && !stuck } }
+  return { command, retire, get alive() { return child.connected && !dead && !timedOut } }
 }
 
+// Each entry is one worker process position. A classic profile serves one case per
+// worker; an isolated profile serves up to `capacity` cases at once, each with its
+// own application instance.
 export class Pool {
-  constructor(profileURL, size, metrics, timeoutMs) {
+  constructor(profileURL, size, metrics, timeoutMs, capacity = 1) {
     this.profileURL = profileURL
     this.metrics = metrics
     this.timeoutMs = timeoutMs
-    this.slots = Array.from({ length: size }, () => ({ busy: false, worker: null }))
+    this.capacity = capacity
+    this.entries = Array.from({ length: size }, () => ({ worker: null, active: 0, draining: false, retiring: null }))
     this.waiters = []
-    this.warming = null
+    this.background = new Set()
     this.closing = false
+    this.leased = 0
+  }
+
+  usable(entry) {
+    return !entry.draining && entry.worker?.alive === true
+  }
+
+  spawn(entry) {
+    // A worker that died between cases is replaced here; the process is already gone.
+    if (entry.worker) this.metrics?.workerDiscarded()
+    entry.worker = startWorker(this.profileURL, this.capacity, this.metrics, this.timeoutMs)
+  }
+
+  // Prefers a running worker, even one still booting, over a cold start: joining it
+  // costs at most the rest of its boot. Among running workers the least busy wins.
+  pick() {
+    if (this.closing) return undefined
+    let best
+    for (const entry of this.entries) {
+      if (this.usable(entry) && entry.active < this.capacity && (!best || entry.active < best.active)) best = entry
+    }
+    if (best) return best
+    // A position is reused only after its previous worker has fully stopped.
+    const empty = this.entries.find(entry => entry.active === 0 && !entry.retiring && !this.usable(entry))
+    if (empty) this.spawn(empty)
+    return empty
+  }
+
+  lease(entry) {
+    entry.active++
+    this.leased++
+    this.metrics?.observeActive(this.leased)
+    return entry
   }
 
   async acquire(signal) {
     signal.throwIfAborted()
     if (this.closing) throw new Error('Pool is closing')
-    const slot = this.slots.find(candidate => !candidate.busy)
-    if (slot) {
-      slot.busy = true
-      return slot
-    }
+    const entry = this.pick()
+    if (entry) return this.lease(entry)
     return new Promise((resolve, reject) => {
       const waiter = { resolve, reject }
       const abort = () => {
@@ -104,40 +144,66 @@ export class Pool {
     })
   }
 
-  async prepare(slot, caseName) {
-    if (!slot.worker?.alive) {
-      // A worker that died or timed out is replaced; the old process is already gone or stuck.
-      if (slot.worker) this.metrics?.workerDiscarded()
-      slot.worker = startWorker(this.profileURL, this.metrics, this.timeoutMs)
+  dispatch() {
+    while (this.waiters.length) {
+      const entry = this.pick()
+      if (!entry) return
+      const waiter = this.waiters.shift()
+      waiter.detach()
+      waiter.resolve(this.lease(entry))
     }
-    return slot.worker.command('prepare', caseName)
   }
 
-  // Starts up to `count` applications ahead of the first test. Each slot stays busy
-  // until its application is ready, so no command overlaps the warm-up command.
+  openCase(entry, caseName) {
+    return entry.worker.command('prepare', { caseName })
+  }
+
+  closeCase(entry, caseName, instanceId) {
+    return entry.worker.command('reset', { caseName, instanceId })
+  }
+
+  // Starts up to `count` workers ahead of the first test. Cases that arrive during
+  // the warm-up join the booting worker instead of starting another one. A failed
+  // warm-up is not reported here: the next case starts a new worker and sees the real error.
   warm(count) {
-    const targets = this.slots.slice(0, count)
-    this.warming = Promise.allSettled(targets.map(async slot => {
-      if (slot.busy || this.closing) return
-      slot.busy = true
-      try {
-        slot.worker = startWorker(this.profileURL, this.metrics, this.timeoutMs)
-        await slot.worker.command('warm')
-      } catch {
-        await slot.worker?.retire().catch(() => {})
-        slot.worker = null
-        this.metrics?.workerDiscarded()
-      } finally {
-        this.release(slot)
-      }
-    }))
+    for (const entry of this.entries.slice(0, count)) {
+      if (this.closing || entry.worker) continue
+      this.spawn(entry)
+      this.track(entry.worker.command('warm').catch(() => this.discard(entry)))
+    }
   }
 
-  release(slot) {
-    const waiter = this.waiters.shift()
-    if (!waiter) { slot.busy = false; return }
-    waiter.detach()
-    waiter.resolve(slot)
+  // The worker takes no new cases and is stopped once its current cases are released.
+  discard(entry) {
+    if (!entry.worker || entry.draining) return
+    entry.draining = true
+    this.metrics?.workerDiscarded()
+    if (entry.active === 0) this.retire(entry)
+  }
+
+  release(entry) {
+    entry.active--
+    this.leased--
+    if (entry.draining && entry.active === 0) this.retire(entry)
+    this.dispatch()
+  }
+
+  // Stops the worker in the background, so no case waits for its stop hook. The
+  // case that discarded it already failed with the original error, so a failed stop
+  // is not reported.
+  retire(entry) {
+    entry.retiring = entry.worker.retire().catch(() => {}).finally(() => {
+      entry.worker = null
+      entry.draining = false
+      entry.retiring = null
+      this.dispatch()
+    })
+    this.track(entry.retiring)
+  }
+
+  track(promise) {
+    this.background.add(promise)
+    promise.finally(() => this.background.delete(promise))
   }
 
   async close() {
@@ -146,10 +212,10 @@ export class Pool {
       waiter.detach()
       waiter.reject(new Error('Pool is closing'))
     }
-    // A warm-up command is bounded by the hook timeout and must finish before the stop command.
-    await this.warming
+    // Warm-up commands and background stops are bounded by the hook timeout.
+    while (this.background.size) await Promise.allSettled(this.background)
     // Every worker is retired even when another one fails to stop.
-    const results = await Promise.allSettled(this.slots.map(slot => slot.worker?.retire()))
+    const results = await Promise.allSettled(this.entries.map(entry => entry.worker?.retire()))
     const errors = results.filter(result => result.status === 'rejected').map(result => result.reason)
     if (errors.length === 1) throw errors[0]
     if (errors.length > 1) throw new AggregateError(errors, 'Workers failed to stop')

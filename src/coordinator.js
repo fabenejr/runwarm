@@ -3,10 +3,21 @@ import { once } from 'node:events'
 import { Pool } from './pool.js'
 import { messages, receive, send } from './protocol.js'
 
-export async function startCoordinator(profileURL, size, metrics, { path, token, timeoutMs, prewarm = 0 }) {
-  const pool = new Pool(profileURL, size, metrics, timeoutMs)
+export async function startCoordinator(profileURL, size, metrics, { path, token, timeoutMs, prewarm = 0, instances = 1 }) {
+  const pool = new Pool(profileURL, size, metrics, timeoutMs, instances)
   const sessions = new Set()
   const sockets = new Set()
+  const reportedGlobals = new Set()
+
+  function reportGlobals(caseName, keys) {
+    metrics?.isolationWarning()
+    for (const key of keys) {
+      if (reportedGlobals.has(key)) continue
+      reportedGlobals.add(key)
+      process.stderr.write('runwarm: the application worker gained the global ' + JSON.stringify(key) +
+        ' by the end of "' + caseName + '"; state kept in globals is shared by every case in that worker\n')
+    }
+  }
 
   async function serve(socket) {
     const controller = new AbortController()
@@ -16,6 +27,23 @@ export async function startCoordinator(profileURL, size, metrics, { path, token,
     socket.on('error', cancel)
     const stream = messages(socket)
     let slot
+    let caseName
+    // An isolated instance that was opened but not closed yet.
+    let instanceId
+    let closing = false
+    async function closeCase() {
+      closing = true
+      const resetAt = metrics && performance.now()
+      try {
+        const { leakedGlobals } = await pool.closeCase(slot, caseName, instanceId)
+        if (leakedGlobals) reportGlobals(caseName, leakedGlobals)
+      } catch (error) {
+        metrics?.resetFailed()
+        throw error
+      } finally {
+        metrics?.record('reset', performance.now() - resetAt)
+      }
+    }
     try {
       socket.setTimeout(5000, () => socket.destroy())
       const hello = await receive(stream)
@@ -23,34 +51,31 @@ export async function startCoordinator(profileURL, size, metrics, { path, token,
       if (typeof hello.caseName !== 'string' || hello.caseName.length > 4096) {
         throw new Error('Invalid test case name')
       }
+      caseName = hello.caseName
       socket.setTimeout(0)
       const queuedAt = metrics && performance.now()
       slot = await pool.acquire(controller.signal)
       metrics?.record('queueWait', performance.now() - queuedAt)
       controller.signal.throwIfAborted()
       const preparedAt = metrics && performance.now()
-      const app = await pool.prepare(slot, hello.caseName)
+      const app = await pool.openCase(slot, caseName)
+      instanceId = app.instanceId
       metrics?.record('prepare', performance.now() - preparedAt)
       controller.signal.throwIfAborted()
-      send(socket, app)
+      send(socket, { url: app.url, workerId: app.workerId })
       const request = await receive(stream)
       if (request.release !== true) throw new Error('Expected release')
-      const resetAt = metrics && performance.now()
-      try {
-        await slot.worker.command('reset', hello.caseName)
-      } catch (error) {
-        metrics?.resetFailed()
-        throw error
-      } finally {
-        metrics?.record('reset', performance.now() - resetAt)
-      }
+      await closeCase()
       send(socket, { ok: true })
     } catch (error) {
       if (slot?.worker) {
-        // The case already failed with the original error, so a failed stop is not reported.
-        await slot.worker.retire().catch(() => {})
-        slot.worker = null
-        metrics?.workerDiscarded()
+        // A case that ends early still disposes its own instance; the worker stays
+        // only if that works. A shared application is in an unknown state instead.
+        let kept = false
+        if (instanceId && !closing) {
+          kept = await closeCase().then(() => true, () => false)
+        }
+        if (!kept) pool.discard(slot)
       }
       if (!socket.destroyed && socket.writable) send(socket, { error: error.message })
     } finally {
@@ -70,9 +95,7 @@ export async function startCoordinator(profileURL, size, metrics, { path, token,
   // processes without waiting for this function to resolve.
   server.listen(path)
   await once(server, 'listening')
-  // Starts applications in the background while tap loads the test files. A failed
-  // warm-up is not reported here: the next test that needs the application starts
-  // a new worker and sees the real error.
+  // Starts applications in the background while tap loads the test files.
   if (prewarm > 0) pool.warm(prewarm)
   return {
     async close() {

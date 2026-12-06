@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Isolated profiles: a profile with `boot`, `instance`, `dispose` and `shutdown` hooks boots shared state once per worker and gives every case an application instance of its own, so no case waits for a reset. With the new `app-instances` option above `1`, one worker serves that many cases at the same time. A disconnected case only disposes its instance. Globals that appear in a worker after a case are reported on stderr and counted in `isolationWarnings`.
+- A case now goes to a running worker before a new one is started, so it no longer pays a cold start while another worker sits idle.
+- A discarded worker is stopped in the background: the failing case gets its error at once, and the worker's position is reused after `stop` finishes. With `app-instances` above `1`, the worker's other cases finish first.
+- The metrics report adds `processStart` and `profileImport`, which with `bootstrap` make up a worker's cold start, and `peakConcurrentCases`.
+- Lifecycle commands carry an id, so a late answer from a worker that timed out is never taken for another command's answer.
+
 - `app-prewarm` option starts the given number of applications in the background before the first test asks for one, so a slow `start` overlaps with tap loading the test files. It is off by default. A warm-up that fails discards the worker, and the next test starts a new one and sees the real error.
 - `app-metrics-file` option writes the metrics report as JSON to a file, so CI can read it without relying on the runner's stderr.
 - The metrics report adds `workersDiscarded`, `resetFailures` and a `prepare` timing. The existing fields keep their meaning, and `reset` still counts every attempt.
