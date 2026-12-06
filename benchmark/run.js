@@ -9,7 +9,8 @@ import { createProject } from '../test/helpers/project.js'
 import { measureResources } from './resources.js'
 
 const exec = promisify(execFile)
-const standardModes = ['per-case', 'per-file', 'pooled']
+// instanced: each case gets its own application instance inside a shared worker.
+const standardModes = ['per-case', 'per-file', 'pooled', 'instanced']
 const supportedModes = standardModes
 const { values } = parseArgs({
   options: {
@@ -21,6 +22,8 @@ const { values } = parseArgs({
     rounds: { type: 'string', default: '3' },
     jobs: { type: 'string', default: '2' },
     workers: { type: 'string', default: '2' },
+    // Concurrent cases per worker in the instanced mode; defaults to --jobs.
+    instances: { type: 'string' },
     'bootstrap-ms': { type: 'string', default: '150' },
     'timeout-seconds': { type: 'string', default: '120' },
   },
@@ -34,6 +37,7 @@ for (const mode of requestedModes) {
 }
 const modes = [...new Set(requestedModes)]
 const framework = getBenchmarkFramework(frameworkId)
+numericOptions.instances ??= numericOptions.jobs
 const settings = Object.fromEntries(Object.entries(numericOptions).map(([key, value]) => {
   const number = Number(value)
   if (!Number.isSafeInteger(number) || number < (key === 'bootstrap-ms' ? 0 : 1)) {
@@ -46,6 +50,8 @@ if (timeout > 2_147_483_647) throw new Error('--timeout-seconds is too large')
 
 const require = createRequire(import.meta.url)
 const metricPrefix = 'runwarm metrics: '
+
+const run0IsPooled = samples => 'queueWait' in samples[0]
 
 function sum(samples) {
   return samples.reduce((total, sample) => total + sample, 0)
@@ -62,10 +68,11 @@ function median(samples) {
 }
 
 async function measure(cwd, files, mode) {
-  const pooled = mode === 'pooled'
+  const pooled = mode === 'pooled' || mode === 'instanced'
   const tapArgs = ['--jobs=' + settings.jobs, '--disable-coverage', '--reporter=terse', ...files]
   const args = pooled
-    ? [project.tap, '--app-profile=benchmark/profile.js', '--app-workers=' + settings.workers, '--app-metrics', ...tapArgs]
+    ? [project.tap, '--app-profile=benchmark/profile.js', '--app-workers=' + settings.workers,
+        '--app-instances=' + (mode === 'instanced' ? settings.instances : 1), '--app-metrics', ...tapArgs]
     : [project.tap, ...tapArgs]
   const env = {
     ...process.env,
@@ -134,7 +141,7 @@ try {
       medianBootstraps: median(samples.map(run => run.bootstrap.count)),
       medianTestProcesses: median(samples.map(run => run.testProcesses)),
       medianBootstrapTotalMs: median(samples.map(run => run.bootstrap.totalMs)),
-      medianQueueWaitTotalMs: mode === 'pooled' ? median(samples.map(run => run.queueWait.totalMs)) : null,
+      medianQueueWaitTotalMs: run0IsPooled(samples) ? median(samples.map(run => run.queueWait.totalMs)) : null,
       medianResetTotalMs: median(samples.map(run => run.reset.totalMs)),
       maxAppProcessRssKiB: Math.max(...samples.map(run => run.maxAppProcessRssKiB)),
       resources,

@@ -19,6 +19,7 @@ const allModes = [
   { id: 'per-case', label: 'New app per case', light: '#00b894', dark: '#00a888' },
   { id: 'per-file', label: 'New app per file', light: '#f47230', dark: '#e76624' },
   { id: 'pooled', label: 'RunWarm pool', light: '#257de0', dark: '#338ced' },
+  { id: 'instanced', label: 'RunWarm instances', light: '#9a5bd9', dark: '#a874ea' },
 ]
 
 const { values, positionals } = parseArgs({
