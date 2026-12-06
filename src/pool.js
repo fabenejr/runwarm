@@ -6,6 +6,7 @@ function workerEnv() {
   const env = { ...process.env }
   delete env.RUNWARM_SOCKET
   delete env.RUNWARM_TOKEN
+  delete env.RUNWARM_IDLE
   return env
 }
 
@@ -169,7 +170,9 @@ export class Pool {
     for (const entry of this.entries.slice(0, count)) {
       if (this.closing || entry.worker) continue
       this.spawn(entry)
-      this.track(entry.worker.command('warm').catch(() => this.discard(entry)))
+      const { worker } = entry
+      // Only the worker this warm-up started is discarded, never one that replaced it.
+      this.track(worker.command('warm').catch(() => { if (entry.worker === worker) this.discard(entry) }))
     }
   }
 

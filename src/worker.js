@@ -52,10 +52,9 @@ function checkURL(app) {
 }
 
 // Globals that appear while instances run are shared by every later case in this worker.
+// With concurrent cases, the case that closes first is named even if another one added them.
 function newGlobals() {
-  const keys = Reflect.ownKeys(globalThis)
-  if (keys.length === baseline.size) return undefined
-  const added = keys.filter(key => !baseline.has(key))
+  const added = Reflect.ownKeys(globalThis).filter(key => !baseline.has(key))
   for (const key of added) baseline.add(key)
   return added.length ? added.map(String) : undefined
 }

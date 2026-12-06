@@ -30,6 +30,9 @@ export async function startCoordinator(profileURL, size, metrics, { path, token,
     let caseName
     // An isolated instance that was opened but not closed yet.
     let instanceId
+    // Set once the worker was asked to prepare the case; a case that ends before
+    // that leaves the worker untouched.
+    let opened = false
     let closing = false
     async function closeCase() {
       closing = true
@@ -58,9 +61,14 @@ export async function startCoordinator(profileURL, size, metrics, { path, token,
       metrics?.record('queueWait', performance.now() - queuedAt)
       controller.signal.throwIfAborted()
       const preparedAt = metrics && performance.now()
-      const app = await pool.openCase(slot, caseName)
+      opened = true
+      let app
+      try {
+        app = await pool.openCase(slot, caseName)
+      } finally {
+        metrics?.record('prepare', performance.now() - preparedAt)
+      }
       instanceId = app.instanceId
-      metrics?.record('prepare', performance.now() - preparedAt)
       controller.signal.throwIfAborted()
       send(socket, { url: app.url, workerId: app.workerId })
       const request = await receive(stream)
@@ -68,7 +76,7 @@ export async function startCoordinator(profileURL, size, metrics, { path, token,
       await closeCase()
       send(socket, { ok: true })
     } catch (error) {
-      if (slot?.worker) {
+      if (slot?.worker && opened) {
         // A case that ends early still disposes its own instance; the worker stays
         // only if that works. A shared application is in an unknown state instead.
         let kept = false
