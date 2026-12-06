@@ -80,6 +80,7 @@ export class Pool {
     this.timeoutMs = timeoutMs
     this.slots = Array.from({ length: size }, () => ({ busy: false, worker: null }))
     this.waiters = []
+    this.warming = null
     this.closing = false
   }
 
@@ -104,8 +105,32 @@ export class Pool {
   }
 
   async prepare(slot, caseName) {
-    if (!slot.worker?.alive) slot.worker = startWorker(this.profileURL, this.metrics, this.timeoutMs)
+    if (!slot.worker?.alive) {
+      // A worker that died or timed out is replaced; the old process is already gone or stuck.
+      if (slot.worker) this.metrics?.workerDiscarded()
+      slot.worker = startWorker(this.profileURL, this.metrics, this.timeoutMs)
+    }
     return slot.worker.command('prepare', caseName)
+  }
+
+  // Starts up to `count` applications ahead of the first test. Each slot stays busy
+  // until its application is ready, so no command overlaps the warm-up command.
+  warm(count) {
+    const targets = this.slots.slice(0, count)
+    this.warming = Promise.allSettled(targets.map(async slot => {
+      if (slot.busy || this.closing) return
+      slot.busy = true
+      try {
+        slot.worker = startWorker(this.profileURL, this.metrics, this.timeoutMs)
+        await slot.worker.command('warm')
+      } catch {
+        await slot.worker?.retire().catch(() => {})
+        slot.worker = null
+        this.metrics?.workerDiscarded()
+      } finally {
+        this.release(slot)
+      }
+    }))
   }
 
   release(slot) {
@@ -121,6 +146,8 @@ export class Pool {
       waiter.detach()
       waiter.reject(new Error('Pool is closing'))
     }
+    // A warm-up command is bounded by the hook timeout and must finish before the stop command.
+    await this.warming
     // Every worker is retired even when another one fails to stop.
     const results = await Promise.allSettled(this.slots.map(slot => slot.worker?.retire()))
     const errors = results.filter(result => result.status === 'rejected').map(result => result.reason)

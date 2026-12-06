@@ -15,7 +15,7 @@ process.on('message', async ({ action, caseName }) => {
   }
 
   try {
-    if (action === 'prepare') {
+    if (action === 'warm' || action === 'prepare') {
       profile ??= defineAppProfile((await import(profileURL)).default)
       if (!app) {
         const startedAt = metricsFlag && performance.now()
@@ -26,8 +26,13 @@ process.on('message', async ({ action, caseName }) => {
       if (!['http:', 'https:'].includes(url.protocol) || url.hostname !== '127.0.0.1') {
         throw new Error('Profile must expose an HTTP or HTTPS URL on 127.0.0.1')
       }
-      await profile.prepare?.(app, { workerId, caseName })
-      reply({ url: url.href, workerId })
+      if (action === 'prepare') {
+        await profile.prepare?.(app, { workerId, caseName })
+        reply({ url: url.href, workerId })
+      } else {
+        // Warm-up only starts the application. Its first test runs `prepare`.
+        reply({ ok: true })
+      }
     } else if (action === 'reset') {
       await profile.reset(app, { workerId, caseName })
       reply({ ok: true })

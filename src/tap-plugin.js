@@ -1,7 +1,7 @@
 // node-tap plugin. The tap runner hosts the application pool and
 // test files reach it through t.withApp().
 import { randomBytes } from 'node:crypto'
-import { mkdtempSync, rmSync, statSync } from 'node:fs'
+import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -23,6 +23,15 @@ export const config = {
     type: 'boolean',
     description: 'Print pool metrics to stderr when the run ends',
   },
+  'app-metrics-file': {
+    type: 'string',
+    description: 'Write the pool metrics as JSON to this file when the run ends',
+  },
+  'app-prewarm': {
+    type: 'number',
+    default: 0,
+    description: 'Number of application workers to start before the first test asks for one',
+  },
   'app-timeout': {
     type: 'number',
     default: 30,
@@ -32,7 +41,11 @@ export const config = {
 
 function host(t) {
   const profile = process.env.TAP_APP_PROFILE
-  if (!profile) return
+  if (!profile) {
+    // Lets withApp() tell a loaded plugin without a profile from a missing plugin.
+    process.env.RUNWARM_IDLE = '1'
+    return
+  }
   const size = Number(process.env.TAP_APP_WORKERS || 1)
   if (!Number.isSafeInteger(size) || size < 1) throw new Error('app-workers must be a positive integer')
   const timeoutMs = Number(process.env.TAP_APP_TIMEOUT || 30) * 1000
@@ -44,7 +57,11 @@ function host(t) {
   if (!statSync(file, { throwIfNoEntry: false })?.isFile()) {
     throw new Error('app-profile not found: ' + file)
   }
-  const metrics = process.env.TAP_APP_METRICS === '1' ? createRunMetrics() : undefined
+  const prewarm = Number(process.env.TAP_APP_PREWARM || 0)
+  if (!Number.isSafeInteger(prewarm) || prewarm < 0) throw new Error('app-prewarm must be a non-negative integer')
+  const metricsFile = process.env.TAP_APP_METRICS_FILE ? resolve(process.env.TAP_APP_METRICS_FILE) : undefined
+  const printMetrics = process.env.TAP_APP_METRICS === '1'
+  const metrics = printMetrics || metricsFile ? createRunMetrics() : undefined
 
   // Plugins load synchronously and the runner copies process.env right after,
   // so the address and token are chosen here instead of read back from listen().
@@ -54,7 +71,7 @@ function host(t) {
   process.env.RUNWARM_SOCKET = path
   process.env.RUNWARM_TOKEN = token
 
-  const pool = startCoordinator(pathToFileURL(file).href, size, metrics, { path, token, timeoutMs })
+  const pool = startCoordinator(pathToFileURL(file).href, size, metrics, { path, token, timeoutMs, prewarm })
   // Reported from the teardown below.
   pool.catch(() => {})
 
@@ -64,7 +81,18 @@ function host(t) {
       await (await pool).close()
     } finally {
       if (dir) rmSync(dir, { recursive: true, force: true })
-      if (metrics) process.stderr.write('runwarm metrics: ' + JSON.stringify(metrics.report()) + '\n')
+      if (metrics) {
+        const report = JSON.stringify(metrics.report())
+        if (printMetrics) process.stderr.write('runwarm metrics: ' + report + '\n')
+        // A report that cannot be written must not fail the run or hide a pool shutdown error.
+        if (metricsFile) {
+          try {
+            writeFileSync(metricsFile, report + '\n')
+          } catch (error) {
+            process.stderr.write('runwarm: cannot write app-metrics-file: ' + error.message + '\n')
+          }
+        }
+      }
     }
   }))
 }
