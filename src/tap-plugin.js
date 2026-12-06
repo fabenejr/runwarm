@@ -84,7 +84,14 @@ function host(t) {
       if (metrics) {
         const report = JSON.stringify(metrics.report())
         if (printMetrics) process.stderr.write('runwarm metrics: ' + report + '\n')
-        if (metricsFile) writeFileSync(metricsFile, report + '\n')
+        // A report that cannot be written must not fail the run or hide a pool shutdown error.
+        if (metricsFile) {
+          try {
+            writeFileSync(metricsFile, report + '\n')
+          } catch (error) {
+            process.stderr.write('runwarm: cannot write app-metrics-file: ' + error.message + '\n')
+          }
+        }
       }
     }
   }))

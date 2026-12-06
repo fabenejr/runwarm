@@ -282,6 +282,12 @@ describe('runwarm tap plugin', { skip }, () => {
     assert.ok(report.prepare.maxMs < 1000, 'the case waited for the start: ' + report.prepare.maxMs)
   })
 
+  test('an unwritable metrics file does not fail the run', async t => {
+    const { env } = await scenario(t)
+    const missing = join(project.dir, 'no-such-dir', 'metrics.json')
+    passed(await tap(runArgs([await passingCase()], { extra: ['--app-metrics-file=' + missing] }), env))
+  })
+
   test('an invalid prewarm count fails the run', async t => {
     const { env } = await scenario(t)
     failed(await tap(runArgs([await passingCase()], { extra: ['--app-prewarm=-1'] }), env), /app-prewarm must be a non-negative integer/)
