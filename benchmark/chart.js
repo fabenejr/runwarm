@@ -1,8 +1,9 @@
 // Draws a grouped bar chart (SVG) from benchmark/run.js results, one group per
 // framework and one bar per execution mode. Usage:
 //   node benchmark/chart.js --metric wall --title "..." --out docs/assets/x.svg results/*.json
-// --labels names each group instead of the framework, such as "Fastify, Actions",
-// and --modes keeps only the listed execution modes.
+// --modes keeps only the listed execution modes. --sections splits the result files,
+// in order, into titled blocks, such as "GitHub Actions:3|Local machine:3". --compare
+// pooled:instanced prints, next to each instanced bar, its change from the pooled bar.
 import { readFile, writeFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 
@@ -37,8 +38,9 @@ const { values, positionals } = parseArgs({
     title: { type: 'string' },
     subtitle: { type: 'string', default: '' },
     out: { type: 'string' },
-    labels: { type: 'string' },
     modes: { type: 'string' },
+    sections: { type: 'string' },
+    compare: { type: 'string' },
   },
 })
 const metric = metrics[values.metric]
@@ -53,28 +55,48 @@ const results = await Promise.all(positionals.map(async file => JSON.parse(await
 const wanted = values.modes?.split(',')
 const modes = allModes.filter(mode => (!wanted || wanted.includes(mode.id))
   && results.every(result => result.summary.some(summary => summary.mode === mode.id)))
-const labels = values.labels?.split(',')
-if (labels && labels.length !== results.length) throw new Error('--labels needs one label per result file')
 if (modes.length === 0) throw new Error('The result files share no execution mode')
-const groups = results.map((result, index) => ({
-  name: labels?.[index] ?? result.framework.name + ' ' + result.framework.version,
-  bars: modes.map(mode => {
+const [baseMode, comparedMode] = values.compare?.split(':') ?? []
+const groups = results.map(result => {
+  const bars = modes.map(mode => {
     const value = metric.value(result.summary.find(summary => summary.mode === mode.id))
     if (typeof value !== 'number') throw new Error(values.metric + ' is missing for ' + result.framework.name + ' ' + mode.id)
     return { mode, value }
-  }),
-}))
+  })
+  const base = bars.find(item => item.mode.id === baseMode)
+  for (const item of bars) {
+    if (base && item.mode.id === comparedMode) item.change = item.value / base.value - 1
+  }
+  return { name: result.framework.name + ' ' + result.framework.version, bars }
+})
+// Without --sections every group belongs to one untitled block.
+const sections = []
+let next = 0
+for (const spec of values.sections?.split('|') ?? [':' + groups.length]) {
+  const split = spec.lastIndexOf(':')
+  const count = Number(spec.slice(split + 1))
+  sections.push({ title: spec.slice(0, split), groups: groups.slice(next, next + count) })
+  next += count
+}
+if (next !== groups.length || sections.some(section => section.groups.length === 0)) {
+  throw new Error('--sections must cover every result file, in order')
+}
 
 const width = 760
-const left = labels ? 170 : 150
-const right = 70
+const left = 150
+const right = values.compare ? 110 : 70
 const barHeight = 16
 const barGap = 2
 const groupGap = 22
+const sectionTitleHeight = 30
+const sectionGap = 18
 const top = 96
 const plotWidth = width - left - right
 const groupHeight = modes.length * barHeight + (modes.length - 1) * barGap
-const height = top + groups.length * groupHeight + (groups.length - 1) * groupGap + 44
+const blockHeight = section => (section.title ? sectionTitleHeight : 0)
+  + section.groups.length * groupHeight + (section.groups.length - 1) * groupGap
+const height = top + sections.reduce((total, section) => total + blockHeight(section), 0)
+  + (sections.length - 1) * sectionGap + 44
 const max = Math.max(...groups.flatMap(group => group.bars.map(bar => bar.value)))
 // The smallest 1, 2 or 5 times a power of ten that needs at most 6 grid steps.
 const magnitude = 10 ** Math.floor(Math.log10(max / 6))
@@ -82,6 +104,7 @@ const step = [1, 2, 5, 10].map(factor => factor * magnitude).find(candidate => m
 const axisMax = Math.ceil(max / step) * step
 const x = value => left + (value / axisMax) * plotWidth
 const format = value => value.toFixed(value >= 100 ? 0 : 1) + ' ' + metric.unit
+const formatChange = change => (change > 0 ? '+' : change < 0 ? '−' : '±') + Math.abs(Math.round(change * 100)) + '%'
 
 // A bar whose right end is rounded and whose baseline end is square.
 function bar(x0, y, w, h, fill) {
@@ -94,22 +117,40 @@ const ticks = []
 for (let value = 0; value <= axisMax + 1e-9; value += step) ticks.push(value)
 const plotBottom = height - 44
 for (const value of ticks) {
-  parts.push(`<line class="grid" x1="${x(value)}" x2="${x(value)}" y1="${top - 8}" y2="${plotBottom}"/>`)
   parts.push(`<text class="tick" x="${x(value)}" y="${plotBottom + 18}" text-anchor="middle">${escape(+value.toFixed(6) + ' ' + metric.unit)}</text>`)
 }
 let y = top
-for (const group of groups) {
-  parts.push(`<text class="group" x="${left - 12}" y="${y + groupHeight / 2 + 5}" text-anchor="end">${escape(group.name)}</text>`)
-  for (const { mode, value } of group.bars) {
-    const w = Math.max(1, x(value) - left)
-    parts.push(`<g><title>${escape(group.name + ', ' + mode.label + ': ' + format(value))}</title>`
-      + bar(left, y, w, barHeight, mode.id) + '</g>')
-    parts.push(`<text class="value" x="${left + w + 6}" y="${y + barHeight - 4}">${escape(format(value))}</text>`)
-    y += barHeight + barGap
+for (const section of sections) {
+  if (section.title) {
+    parts.push(`<text class="section" x="24" y="${y + 14}">${escape(section.title)}</text>`)
+    y += sectionTitleHeight
   }
-  y += groupGap - barGap
+  // Grid lines stop at each block, so they never run through a section title.
+  const blockTop = y - 8
+  const blockBottom = y + blockHeight({ ...section, title: '' }) + 8
+  for (const value of ticks) {
+    parts.push(`<line class="grid" x1="${x(value)}" x2="${x(value)}" y1="${blockTop}" y2="${blockBottom}"/>`)
+  }
+  parts.push(`<line class="axis" x1="${left}" x2="${left}" y1="${blockTop}" y2="${blockBottom}"/>`)
+  for (const group of section.groups) {
+    parts.push(`<text class="group" x="${left - 12}" y="${y + groupHeight / 2 + 5}" text-anchor="end">${escape(group.name)}</text>`)
+    for (const { mode, value, change } of group.bars) {
+      const w = Math.max(1, x(value) - left)
+      const changeText = change === undefined ? '' : ' (' + formatChange(change) + ' vs ' + baseLabel() + ')'
+      parts.push(`<g><title>${escape(group.name + ', ' + mode.label + ': ' + format(value) + changeText)}</title>`
+        + bar(left, y, w, barHeight, mode.id) + '</g>')
+      const delta = change === undefined ? '' : ` <tspan class="delta">(${escape(formatChange(change))})</tspan>`
+      parts.push(`<text class="value" x="${left + w + 6}" y="${y + barHeight - 4}">${escape(format(value))}${delta}</text>`)
+      y += barHeight + barGap
+    }
+    y += groupGap - barGap
+  }
+  y += sectionGap - groupGap
 }
-parts.push(`<line class="axis" x1="${left}" x2="${left}" y1="${top - 8}" y2="${plotBottom}"/>`)
+
+function baseLabel() {
+  return allModes.find(mode => mode.id === baseMode).label
+}
 
 let legendX = 24
 const legend = modes.map(mode => {
@@ -127,6 +168,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${hei
 text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#191919}
 .bg{fill:#ffffff}.title{font-size:17px;font-weight:600}.subtitle,.tick{font-size:12px;fill:#666666}
 .group{font-size:13px;font-weight:600}.value,.legend{font-size:12px}
+.section{font-size:14px;font-weight:600}.delta{font-weight:700}
 .grid{stroke:#e5e5e5;stroke-width:1}.axis{stroke:#9c9c9c;stroke-width:1}
 ${modeStyles('light')}
 @media (prefers-color-scheme: dark){

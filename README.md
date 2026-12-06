@@ -167,18 +167,18 @@ The benchmark packs RunWarm, installs it in a temporary project, adds the plugin
 
 ### GitHub Actions vs a local machine
 
-On a developer machine tap runs as many test files at once as there are CPU cores. The pool then keeps one application process per busy job, while instances serve every job from one process. The same 120 cases were run on GitHub Actions (Linux, 2 jobs) and on a local Windows 11 machine with 12 cores (12 jobs).
+On a developer machine tap runs as many test files at once as there are CPU cores. The pool then keeps one application process per busy job, while instances serve every job from one process. The same 120 cases were run on GitHub Actions (Linux, 2 jobs) and on a local Windows 11 machine with 12 cores (12 jobs). Each chart shows the two machines as separate blocks, and the percentage next to each instances bar compares it with the pool on the same machine.
 
 <p align="center">
-  <img alt="Memory of the application processes. Fastify: 75 MiB with the pool and 70 MiB with instances on Actions, 407 MiB and 76 MiB locally. Express: 61 and 37 MiB on Actions, 365 and 36 MiB locally. NestJS: 101 and 76 MiB on Actions, 633 and 78 MiB locally." src="docs/assets/benchmark-ci-vs-local-app-memory.svg" width="760">
+  <img alt="Memory of the application processes, pool then instances. GitHub Actions, 2 jobs: Fastify 75 to 70 MiB (−6%), Express 61 to 37 MiB (−39%), NestJS 101 to 76 MiB (−24%). Local machine, 12 jobs: Fastify 407 to 76 MiB (−81%), Express 365 to 36 MiB (−90%), NestJS 633 to 78 MiB (−88%)." src="docs/assets/benchmark-ci-vs-local-app-memory.svg" width="760">
 </p>
 
 <p align="center">
-  <img alt="CPU time. Fastify: 32.2 s per file, 28.2 s pooled, 27.8 s with instances on Actions; 59.6, 53.3 and 48.8 s locally. Express: 32.1, 30.8 and 31.1 s on Actions; 56.3, 53.1 and 49.0 s locally. NestJS: 59.5, 45.6 and 46.0 s on Actions; 78.8, 56.6 and 51.2 s locally." src="docs/assets/benchmark-ci-vs-local-cpu.svg" width="760">
+  <img alt="CPU time per file, pooled and with instances. GitHub Actions: Fastify 32.2, 28.2 and 27.8 s (−2% against the pool), Express 32.1, 30.8 and 31.1 s (+1%), NestJS 59.5, 45.6 and 46.0 s (+1%). Local machine: Fastify 59.6, 53.3 and 48.8 s (−9%), Express 56.3, 53.1 and 49.0 s (−8%), NestJS 78.8, 56.6 and 51.2 s (−10%)." src="docs/assets/benchmark-ci-vs-local-cpu.svg" width="760">
 </p>
 
 <p align="center">
-  <img alt="Wall time. Fastify: 13.6 s per file, 12.1 s pooled, 12.0 s with instances on Actions; 8.4, 7.9 and 6.7 s locally. Express: 13.3, 12.8 and 13.1 s on Actions; 8.0, 7.8 and 7.6 s locally. NestJS: 24.9, 19.6 and 19.8 s on Actions; 10.5, 8.0 and 7.8 s locally." src="docs/assets/benchmark-ci-vs-local-wall.svg" width="760">
+  <img alt="Wall time per file, pooled and with instances. GitHub Actions: Fastify 13.6, 12.1 and 12.0 s (−1% against the pool), Express 13.3, 12.8 and 13.1 s (+2%), NestJS 24.9, 19.6 and 19.8 s (+1%). Local machine: Fastify 8.4, 7.9 and 6.7 s (−14%), Express 8.0, 7.8 and 7.6 s (−2%), NestJS 10.5, 8.0 and 7.8 s (−3%)." src="docs/assets/benchmark-ci-vs-local-wall.svg" width="760">
 </p>
 
 | Pool → instances | Application processes | Their peak memory | CPU time | Wall time |
