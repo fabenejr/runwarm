@@ -24,7 +24,8 @@ async function registerOrders(suite, { withApp }) {
 
 export async function runFile(fileIndex) {
   const mode = process.env.BENCHMARK_MODE
-  const profile = mode === 'pooled' ? undefined : (await import('./profile.js')).default
+  const viaPool = mode === 'pooled' || mode === 'instanced'
+  const profile = viaPool ? undefined : (await import('./profile.js')).default
   const sample = { bootstrap: [], reset: [], maxAppProcessRssKiB: 0 }
   let fileApp
 
@@ -54,12 +55,12 @@ export async function runFile(fileIndex) {
   }
 
   if (mode === 'per-file') fileApp = await start()
-  const withTestApp = mode === 'pooled' ? withApp : runLocally
+  const withTestApp = viaPool ? withApp : runLocally
   try {
     await registerOrders(t, { withApp: withTestApp })
   } finally {
     if (fileApp) await profile.stop(fileApp.app)
-    if (mode !== 'pooled') {
+    if (!viaPool) {
       sample.maxAppProcessRssKiB = process.resourceUsage().maxRSS
       await writeFile('sample-' + fileIndex + '.json', JSON.stringify(sample))
     }

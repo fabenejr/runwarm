@@ -32,6 +32,11 @@ export const config = {
     default: 0,
     description: 'Number of application workers to start before the first test asks for one',
   },
+  'app-instances': {
+    type: 'number',
+    default: 1,
+    description: 'Cases each worker serves at the same time, each with its own application instance. Above 1 needs a profile with instance and dispose hooks',
+  },
   'app-timeout': {
     type: 'number',
     default: 30,
@@ -59,6 +64,8 @@ function host(t) {
   }
   const prewarm = Number(process.env.TAP_APP_PREWARM || 0)
   if (!Number.isSafeInteger(prewarm) || prewarm < 0) throw new Error('app-prewarm must be a non-negative integer')
+  const instances = Number(process.env.TAP_APP_INSTANCES || 1)
+  if (!Number.isSafeInteger(instances) || instances < 1) throw new Error('app-instances must be a positive integer')
   const metricsFile = process.env.TAP_APP_METRICS_FILE ? resolve(process.env.TAP_APP_METRICS_FILE) : undefined
   const printMetrics = process.env.TAP_APP_METRICS === '1'
   const metrics = printMetrics || metricsFile ? createRunMetrics() : undefined
@@ -71,7 +78,7 @@ function host(t) {
   process.env.RUNWARM_SOCKET = path
   process.env.RUNWARM_TOKEN = token
 
-  const pool = startCoordinator(pathToFileURL(file).href, size, metrics, { path, token, timeoutMs, prewarm })
+  const pool = startCoordinator(pathToFileURL(file).href, size, metrics, { path, token, timeoutMs, prewarm, instances })
   // Reported from the teardown below.
   pool.catch(() => {})
 

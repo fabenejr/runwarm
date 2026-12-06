@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 618" width="760" height="618" role="img" aria-labelledby="title desc">
+<title id="title">Wall time: GitHub Actions vs local</title>
+<desc id="desc">Fastify 5.12.8: New app per file 13.6 s, RunWarm pool 12.1 s, RunWarm instances 12.0 s. Express 5.3.0: New app per file 13.3 s, RunWarm pool 12.8 s, RunWarm instances 13.1 s. NestJS 11.2.12: New app per file 24.9 s, RunWarm pool 19.6 s, RunWarm instances 19.8 s. Fastify 5.12.8: New app per file 8.4 s, RunWarm pool 7.9 s, RunWarm instances 6.7 s. Express 5.3.0: New app per file 8.0 s, RunWarm pool 7.8 s, RunWarm instances 7.6 s. NestJS 11.2.12: New app per file 10.5 s, RunWarm pool 8.0 s, RunWarm instances 7.8 s</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#191919}
+.bg{fill:#ffffff}.title{font-size:17px;font-weight:600}.subtitle,.tick{font-size:12px;fill:#666666}
+.group{font-size:13px;font-weight:600}.value,.legend{font-size:12px}
+.section{font-size:14px;font-weight:600}.delta{font-weight:700}
+.grid{stroke:#e5e5e5;stroke-width:1}.axis{stroke:#9c9c9c;stroke-width:1}
+.per-file{fill:#f47230}.pooled{fill:#257de0}.instanced{fill:#9a5bd9}
+@media (prefers-color-scheme: dark){
+text{fill:#efefef}.bg{fill:#191919}.subtitle,.tick{fill:#9c9c9c}.grid{stroke:#333333}.axis{stroke:#666666}
+.per-file{fill:#e76624}.pooled{fill:#338ced}.instanced{fill:#a874ea}
+}
+</style>
+<rect class="bg" width="760" height="618" rx="8"/>
+<text class="title" x="24" y="32">Wall time: GitHub Actions vs local</text>
+<text class="subtitle" x="24" y="51">120 cases in 30 files, median of 3 rounds. Percentages compare instances with the pool. Lower is better.</text>
+<rect class="per-file" x="24" y="62" width="12" height="12" rx="3"/><text class="legend" x="42" y="72">New app per file</text>
+<rect class="pooled" x="184.4" y="62" width="12" height="12" rx="3"/><text class="legend" x="202.4" y="72">RunWarm pool</text>
+<rect class="instanced" x="315.20000000000005" y="62" width="12" height="12" rx="3"/><text class="legend" x="333.20000000000005" y="72">RunWarm instances</text>
+<text class="tick" x="150" y="592" text-anchor="middle">0 s</text>
+<text class="tick" x="250" y="592" text-anchor="middle">5 s</text>
+<text class="tick" x="350" y="592" text-anchor="middle">10 s</text>
+<text class="tick" x="450" y="592" text-anchor="middle">15 s</text>
+<text class="tick" x="550" y="592" text-anchor="middle">20 s</text>
+<text class="tick" x="650" y="592" text-anchor="middle">25 s</text>
+<text class="section" x="24" y="110">GitHub Actions · Linux, 2 tap jobs</text>
+<line class="grid" x1="150" x2="150" y1="118" y2="334"/>
+<line class="grid" x1="250" x2="250" y1="118" y2="334"/>
+<line class="grid" x1="350" x2="350" y1="118" y2="334"/>
+<line class="grid" x1="450" x2="450" y1="118" y2="334"/>
+<line class="grid" x1="550" x2="550" y1="118" y2="334"/>
+<line class="grid" x1="650" x2="650" y1="118" y2="334"/>
+<line class="axis" x1="150" x2="150" y1="118" y2="334"/>
+<text class="group" x="138" y="157" text-anchor="end">Fastify 5.12.8</text>
+<g><title>Fastify 5.12.8, New app per file: 13.6 s</title><path class="per-file" d="M150 126h267.57735078a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-267.57735078z"/></g>
+<text class="value" x="427.57735078" y="138">13.6 s</text>
+<g><title>Fastify 5.12.8, RunWarm pool: 12.1 s</title><path class="pooled" d="M150 144h237.76850219999994a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-237.76850219999994z"/></g>
+<text class="value" x="397.76850219999994" y="156">12.1 s</text>
+<g><title>Fastify 5.12.8, RunWarm instances: 12.0 s (−1% vs RunWarm pool)</title><path class="instanced" d="M150 162h236.18852242000025a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-236.18852242000025z"/></g>
+<text class="value" x="396.18852242000025" y="174">12.0 s <tspan class="delta">(−1%)</tspan></text>
+<text class="group" x="138" y="231" text-anchor="end">Express 5.3.0</text>
+<g><title>Express 5.3.0, New app per file: 13.3 s</title><path class="per-file" d="M150 200h261.50099682a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-261.50099682z"/></g>
+<text class="value" x="421.50099682" y="212">13.3 s</text>
+<g><title>Express 5.3.0, RunWarm pool: 12.8 s</title><path class="pooled" d="M150 218h251.5828900799999a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-251.5828900799999z"/></g>
+<text class="value" x="411.5828900799999" y="230">12.8 s</text>
+<g><title>Express 5.3.0, RunWarm instances: 13.1 s (+2% vs RunWarm pool)</title><path class="instanced" d="M150 236h257.64760744a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-257.64760744z"/></g>
+<text class="value" x="417.64760744" y="248">13.1 s <tspan class="delta">(+2%)</tspan></text>
+<text class="group" x="138" y="305" text-anchor="end">NestJS 11.2.12</text>
+<g><title>NestJS 11.2.12, New app per file: 24.9 s</title><path class="per-file" d="M150 274h494.8472825800002a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-494.8472825800002z"/></g>
+<text class="value" x="654.8472825800002" y="286">24.9 s</text>
+<g><title>NestJS 11.2.12, RunWarm pool: 19.6 s</title><path class="pooled" d="M150 292h387.63899742000035a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-387.63899742000035z"/></g>
+<text class="value" x="547.6389974200004" y="304">19.6 s</text>
+<g><title>NestJS 11.2.12, RunWarm instances: 19.8 s (+1% vs RunWarm pool)</title><path class="instanced" d="M150 310h392.72119840000005a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-392.72119840000005z"/></g>
+<text class="value" x="552.7211984" y="322">19.8 s <tspan class="delta">(+1%)</tspan></text>
+<text class="section" x="24" y="358">Local machine · Windows 11, 12 cores, 12 tap jobs</text>
+<line class="grid" x1="150" x2="150" y1="366" y2="582"/>
+<line class="grid" x1="250" x2="250" y1="366" y2="582"/>
+<line class="grid" x1="350" x2="350" y1="366" y2="582"/>
+<line class="grid" x1="450" x2="450" y1="366" y2="582"/>
+<line class="grid" x1="550" x2="550" y1="366" y2="582"/>
+<line class="grid" x1="650" x2="650" y1="366" y2="582"/>
+<line class="axis" x1="150" x2="150" y1="366" y2="582"/>
+<text class="group" x="138" y="405" text-anchor="end">Fastify 5.12.8</text>
+<g><title>Fastify 5.12.8, New app per file: 8.4 s</title><path class="per-file" d="M150 374h163.62598799999978a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-163.62598799999978z"/></g>
+<text class="value" x="323.6259879999998" y="386">8.4 s</text>
+<g><title>Fastify 5.12.8, RunWarm pool: 7.9 s</title><path class="pooled" d="M150 392h153.783008a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-153.783008z"/></g>
+<text class="value" x="313.783008" y="404">7.9 s</text>
+<g><title>Fastify 5.12.8, RunWarm instances: 6.7 s (−14% vs RunWarm pool)</title><path class="instanced" d="M150 410h130.93000399999988a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-130.93000399999988z"/></g>
+<text class="value" x="290.9300039999999" y="422">6.7 s <tspan class="delta">(−14%)</tspan></text>
+<text class="group" x="138" y="479" text-anchor="end">Express 5.3.0</text>
+<g><title>Express 5.3.0, New app per file: 8.0 s</title><path class="per-file" d="M150 448h156.71495200000004a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-156.71495200000004z"/></g>
+<text class="value" x="316.71495200000004" y="460">8.0 s</text>
+<g><title>Express 5.3.0, RunWarm pool: 7.8 s</title><path class="pooled" d="M150 466h151.28709000000003a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-151.28709000000003z"/></g>
+<text class="value" x="311.28709000000003" y="478">7.8 s</text>
+<g><title>Express 5.3.0, RunWarm instances: 7.6 s (−2% vs RunWarm pool)</title><path class="instanced" d="M150 484h148.20870400000013a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-148.20870400000013z"/></g>
+<text class="value" x="308.2087040000001" y="496">7.6 s <tspan class="delta">(−2%)</tspan></text>
+<text class="group" x="138" y="553" text-anchor="end">NestJS 11.2.12</text>
+<g><title>NestJS 11.2.12, New app per file: 10.5 s</title><path class="per-file" d="M150 522h206.67960200000005a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-206.67960200000005z"/></g>
+<text class="value" x="366.67960200000005" y="534">10.5 s</text>
+<g><title>NestJS 11.2.12, RunWarm pool: 8.0 s</title><path class="pooled" d="M150 540h156.89419999999996a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-156.89419999999996z"/></g>
+<text class="value" x="316.89419999999996" y="552">8.0 s</text>
+<g><title>NestJS 11.2.12, RunWarm instances: 7.8 s (−3% vs RunWarm pool)</title><path class="instanced" d="M150 558h152.01652199999995a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-152.01652199999995z"/></g>
+<text class="value" x="312.01652199999995" y="570">7.8 s <tspan class="delta">(−3%)</tspan></text>
+</svg>

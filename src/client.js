@@ -2,8 +2,22 @@ import { connect } from 'node:net'
 import { once } from 'node:events'
 import { messages, receive, send } from './protocol.js'
 
+// A profile either starts one application that every case shares and resets
+// (start, reset, stop), or boots shared state once and gives each case an
+// application instance of its own (boot, instance, dispose, shutdown).
+const classicHooks = ['start', 'reset', 'stop']
+const isolatedHooks = ['instance', 'dispose']
+
+export function isIsolatedProfile(profile) {
+  return typeof profile?.instance === 'function'
+}
+
 export function defineAppProfile(profile) {
-  for (const hook of ['start', 'reset', 'stop']) {
+  const isolated = ['boot', 'instance', 'dispose', 'shutdown'].some(hook => profile?.[hook] !== undefined)
+  if (isolated && ['start', 'prepare', 'reset', 'stop'].some(hook => profile[hook] !== undefined)) {
+    throw new TypeError('A profile uses either start, prepare, reset and stop, or boot, instance, dispose and shutdown')
+  }
+  for (const hook of isolated ? isolatedHooks : classicHooks) {
     if (typeof profile?.[hook] !== 'function') throw new TypeError('Missing profile hook: ' + hook)
   }
   return profile
