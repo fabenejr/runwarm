@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Isolated profiles: a profile with `boot`, `instance`, `dispose` and `shutdown` hooks boots shared state once per worker and gives every case an application instance of its own, so no case waits for a reset. With the new `app-instances` option above `1`, one worker serves that many cases at the same time. A disconnected case only disposes its instance. Globals that appear in a worker after a case are reported on stderr and counted in `isolationWarnings`.
 - A case now goes to a running worker before a new one is started, so it no longer pays a cold start while another worker sits idle.

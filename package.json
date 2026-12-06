@@ -1,6 +1,6 @@
 {
   "name": "runwarm",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "node-tap plugin that keeps HTTP applications warm between integration tests",
   "keywords": [
     "tapjs plugin",
