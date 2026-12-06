@@ -1,6 +1,8 @@
 // Draws a grouped bar chart (SVG) from benchmark/run.js results, one group per
 // framework and one bar per execution mode. Usage:
 //   node benchmark/chart.js --metric wall --title "..." --out docs/assets/x.svg results/*.json
+// --labels names each group instead of the framework, such as "Fastify, Actions",
+// and --modes keeps only the listed execution modes.
 import { readFile, writeFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 
@@ -10,7 +12,13 @@ const metrics = {
   memory: {
     label: 'Median peak memory',
     unit: 'MiB',
-    value: summary => summary.resources && summary.resources.medianPeakTreePssKiB / 1024,
+    value: summary => summary.resources && (summary.resources.medianPeakTreeMemoryKiB ?? summary.resources.medianPeakTreePssKiB) / 1024,
+  },
+  // Only the RunWarm application workers, so it is measured for pooled modes.
+  'app-memory': {
+    label: 'Median peak memory of application processes',
+    unit: 'MiB',
+    value: summary => summary.resources && summary.resources.medianPeakAppMemoryKiB / 1024,
   },
 }
 // Colour follows the mode in every chart. Validated as a categorical set in
@@ -29,6 +37,8 @@ const { values, positionals } = parseArgs({
     title: { type: 'string' },
     subtitle: { type: 'string', default: '' },
     out: { type: 'string' },
+    labels: { type: 'string' },
+    modes: { type: 'string' },
   },
 })
 const metric = metrics[values.metric]
@@ -40,10 +50,14 @@ if (!values.title || !values.out || positionals.length === 0) {
 const escape = text => String(text).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char])
 const results = await Promise.all(positionals.map(async file => JSON.parse(await readFile(file, 'utf8'))))
 // Only the modes every result measured, such as per-case and pooled for the stress suite.
-const modes = allModes.filter(mode => results.every(result => result.summary.some(summary => summary.mode === mode.id)))
+const wanted = values.modes?.split(',')
+const modes = allModes.filter(mode => (!wanted || wanted.includes(mode.id))
+  && results.every(result => result.summary.some(summary => summary.mode === mode.id)))
+const labels = values.labels?.split(',')
+if (labels && labels.length !== results.length) throw new Error('--labels needs one label per result file')
 if (modes.length === 0) throw new Error('The result files share no execution mode')
-const groups = results.map(result => ({
-  name: result.framework.name + ' ' + result.framework.version,
+const groups = results.map((result, index) => ({
+  name: labels?.[index] ?? result.framework.name + ' ' + result.framework.version,
   bars: modes.map(mode => {
     const value = metric.value(result.summary.find(summary => summary.mode === mode.id))
     if (typeof value !== 'number') throw new Error(values.metric + ' is missing for ' + result.framework.name + ' ' + mode.id)
@@ -52,7 +66,7 @@ const groups = results.map(result => ({
 }))
 
 const width = 760
-const left = 150
+const left = labels ? 170 : 150
 const right = 70
 const barHeight = 16
 const barGap = 2
@@ -97,7 +111,7 @@ for (const group of groups) {
 }
 parts.push(`<line class="axis" x1="${left}" x2="${left}" y1="${top - 8}" y2="${plotBottom}"/>`)
 
-let legendX = left
+let legendX = 24
 const legend = modes.map(mode => {
   const item = `<rect class="${mode.id}" x="${legendX}" y="62" width="12" height="12" rx="3"/>`
     + `<text class="legend" x="${legendX + 18}" y="72">${escape(mode.label)}</text>`

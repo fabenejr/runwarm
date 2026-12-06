@@ -6,6 +6,7 @@
 - A case now goes to a running worker before a new one is started, so it no longer pays a cold start while another worker sits idle.
 - A discarded worker is stopped in the background: the failing case gets its error at once, and the worker's position is reused after `stop` finishes. With `app-instances` above `1`, the worker's other cases finish first.
 - The metrics report adds `processStart` and `profileImport`, which with `bootstrap` make up a worker's cold start, and `peakConcurrentCases`.
+- The benchmark adds the `instanced` mode, measures CPU and memory on Windows as well as Linux, and reports the memory of the application processes alone. The README compares GitHub Actions with a local 12-core machine, where instances use 81% to 90% less memory for the application processes than the pool.
 - Lifecycle commands carry an id, so a late answer from a worker that timed out is never taken for another command's answer.
 
 - `app-prewarm` option starts the given number of applications in the background before the first test asks for one, so a slow `start` overlaps with tap loading the test files. It is off by default. A warm-up that fails discards the worker, and the next test starts a new one and sees the real error.

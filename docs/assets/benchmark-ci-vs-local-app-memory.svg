@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 454" width="760" height="454" role="img" aria-labelledby="title desc">
+<title id="title">Memory of the application processes, GitHub Actions vs local</title>
+<desc id="desc">Fastify · Actions: RunWarm pool 74.9 MiB, RunWarm instances 70.1 MiB. Fastify · Local: RunWarm pool 407 MiB, RunWarm instances 76.1 MiB. Express · Actions: RunWarm pool 61.0 MiB, RunWarm instances 37.3 MiB. Express · Local: RunWarm pool 365 MiB, RunWarm instances 36.2 MiB. NestJS · Actions: RunWarm pool 101 MiB, RunWarm instances 76.4 MiB. NestJS · Local: RunWarm pool 633 MiB, RunWarm instances 78.3 MiB</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#191919}
+.bg{fill:#ffffff}.title{font-size:17px;font-weight:600}.subtitle,.tick{font-size:12px;fill:#666666}
+.group{font-size:13px;font-weight:600}.value,.legend{font-size:12px}
+.grid{stroke:#e5e5e5;stroke-width:1}.axis{stroke:#9c9c9c;stroke-width:1}
+.pooled{fill:#257de0}.instanced{fill:#9a5bd9}
+@media (prefers-color-scheme: dark){
+text{fill:#efefef}.bg{fill:#191919}.subtitle,.tick{fill:#9c9c9c}.grid{stroke:#333333}.axis{stroke:#666666}
+.pooled{fill:#338ced}.instanced{fill:#a874ea}
+}
+</style>
+<rect class="bg" width="760" height="454" rx="8"/>
+<text class="title" x="24" y="32">Memory of the application processes, GitHub Actions vs local</text>
+<text class="subtitle" x="24" y="51">120 cases in 30 files, median of 3 rounds. Actions: Linux, 2 jobs. Local: Windows, 12 cores, 12 jobs.</text>
+<rect class="pooled" x="24" y="62" width="12" height="12" rx="3"/><text class="legend" x="42" y="72">RunWarm pool</text>
+<rect class="instanced" x="154.8" y="62" width="12" height="12" rx="3"/><text class="legend" x="172.8" y="72">RunWarm instances</text>
+<line class="grid" x1="170" x2="170" y1="88" y2="410"/>
+<text class="tick" x="170" y="428" text-anchor="middle">0 MiB</text>
+<line class="grid" x1="300" x2="300" y1="88" y2="410"/>
+<text class="tick" x="300" y="428" text-anchor="middle">200 MiB</text>
+<line class="grid" x1="430" x2="430" y1="88" y2="410"/>
+<text class="tick" x="430" y="428" text-anchor="middle">400 MiB</text>
+<line class="grid" x1="560" x2="560" y1="88" y2="410"/>
+<text class="tick" x="560" y="428" text-anchor="middle">600 MiB</text>
+<line class="grid" x1="690" x2="690" y1="88" y2="410"/>
+<text class="tick" x="690" y="428" text-anchor="middle">800 MiB</text>
+<text class="group" x="158" y="118" text-anchor="end">Fastify · Actions</text>
+<g><title>Fastify · Actions, RunWarm pool: 74.9 MiB</title><path class="pooled" d="M170 96h44.677636718749994a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-44.677636718749994z"/></g>
+<text class="value" x="224.67763671875" y="108">74.9 MiB</text>
+<g><title>Fastify · Actions, RunWarm instances: 70.1 MiB</title><path class="instanced" d="M170 114h41.535546874999994a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-41.535546874999994z"/></g>
+<text class="value" x="221.535546875" y="126">70.1 MiB</text>
+<text class="group" x="158" y="174" text-anchor="end">Fastify · Local</text>
+<g><title>Fastify · Local, RunWarm pool: 407 MiB</title><path class="pooled" d="M170 152h260.494140625a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-260.494140625z"/></g>
+<text class="value" x="440.494140625" y="164">407 MiB</text>
+<g><title>Fastify · Local, RunWarm instances: 76.1 MiB</title><path class="instanced" d="M170 170h45.433007812499994a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-45.433007812499994z"/></g>
+<text class="value" x="225.4330078125" y="182">76.1 MiB</text>
+<text class="group" x="158" y="230" text-anchor="end">Express · Actions</text>
+<g><title>Express · Actions, RunWarm pool: 61.0 MiB</title><path class="pooled" d="M170 208h35.653173828125006a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-35.653173828125006z"/></g>
+<text class="value" x="215.653173828125" y="220">61.0 MiB</text>
+<g><title>Express · Actions, RunWarm instances: 37.3 MiB</title><path class="instanced" d="M170 226h20.22138671875001a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-20.22138671875001z"/></g>
+<text class="value" x="200.22138671875" y="238">37.3 MiB</text>
+<text class="group" x="158" y="286" text-anchor="end">Express · Local</text>
+<g><title>Express · Local, RunWarm pool: 365 MiB</title><path class="pooled" d="M170 264h233.04433593750002a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-233.04433593750002z"/></g>
+<text class="value" x="413.0443359375" y="276">365 MiB</text>
+<g><title>Express · Local, RunWarm instances: 36.2 MiB</title><path class="instanced" d="M170 282h19.52949218750001a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-19.52949218750001z"/></g>
+<text class="value" x="199.5294921875" y="294">36.2 MiB</text>
+<text class="group" x="158" y="342" text-anchor="end">NestJS · Actions</text>
+<g><title>NestJS · Actions, RunWarm pool: 101 MiB</title><path class="pooled" d="M170 320h61.403710937499994a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-61.403710937499994z"/></g>
+<text class="value" x="241.4037109375" y="332">101 MiB</text>
+<g><title>NestJS · Actions, RunWarm instances: 76.4 MiB</title><path class="instanced" d="M170 338h45.644384765625006a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-45.644384765625006z"/></g>
+<text class="value" x="225.644384765625" y="350">76.4 MiB</text>
+<text class="group" x="158" y="398" text-anchor="end">NestJS · Local</text>
+<g><title>NestJS · Local, RunWarm pool: 633 MiB</title><path class="pooled" d="M170 376h407.50078125000005a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-407.50078125000005z"/></g>
+<text class="value" x="587.50078125" y="388">633 MiB</text>
+<g><title>NestJS · Local, RunWarm instances: 78.3 MiB</title><path class="instanced" d="M170 394h46.923437500000006a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-46.923437500000006z"/></g>
+<text class="value" x="226.9234375" y="406">78.3 MiB</text>
+<line class="axis" x1="170" x2="170" y1="88" y2="410"/>
+</svg>

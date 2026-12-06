@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 562" width="760" height="562" role="img" aria-labelledby="title desc">
+<title id="title">CPU time, GitHub Actions vs local</title>
+<desc id="desc">Fastify · Actions: New app per file 32.2 s, RunWarm pool 28.2 s, RunWarm instances 27.8 s. Fastify · Local: New app per file 59.6 s, RunWarm pool 53.3 s, RunWarm instances 48.8 s. Express · Actions: New app per file 32.1 s, RunWarm pool 30.8 s, RunWarm instances 31.1 s. Express · Local: New app per file 56.3 s, RunWarm pool 53.1 s, RunWarm instances 49.0 s. NestJS · Actions: New app per file 59.5 s, RunWarm pool 45.6 s, RunWarm instances 46.0 s. NestJS · Local: New app per file 78.8 s, RunWarm pool 56.6 s, RunWarm instances 51.2 s</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#191919}
+.bg{fill:#ffffff}.title{font-size:17px;font-weight:600}.subtitle,.tick{font-size:12px;fill:#666666}
+.group{font-size:13px;font-weight:600}.value,.legend{font-size:12px}
+.grid{stroke:#e5e5e5;stroke-width:1}.axis{stroke:#9c9c9c;stroke-width:1}
+.per-file{fill:#f47230}.pooled{fill:#257de0}.instanced{fill:#9a5bd9}
+@media (prefers-color-scheme: dark){
+text{fill:#efefef}.bg{fill:#191919}.subtitle,.tick{fill:#9c9c9c}.grid{stroke:#333333}.axis{stroke:#666666}
+.per-file{fill:#e76624}.pooled{fill:#338ced}.instanced{fill:#a874ea}
+}
+</style>
+<rect class="bg" width="760" height="562" rx="8"/>
+<text class="title" x="24" y="32">CPU time, GitHub Actions vs local</text>
+<text class="subtitle" x="24" y="51">120 cases in 30 files, median of 3 rounds. Actions: Linux, 2 jobs. Local: Windows, 12 cores, 12 jobs.</text>
+<rect class="per-file" x="24" y="62" width="12" height="12" rx="3"/><text class="legend" x="42" y="72">New app per file</text>
+<rect class="pooled" x="184.4" y="62" width="12" height="12" rx="3"/><text class="legend" x="202.4" y="72">RunWarm pool</text>
+<rect class="instanced" x="315.20000000000005" y="62" width="12" height="12" rx="3"/><text class="legend" x="333.20000000000005" y="72">RunWarm instances</text>
+<line class="grid" x1="170" x2="170" y1="88" y2="518"/>
+<text class="tick" x="170" y="536" text-anchor="middle">0 s</text>
+<line class="grid" x1="300" x2="300" y1="88" y2="518"/>
+<text class="tick" x="300" y="536" text-anchor="middle">20 s</text>
+<line class="grid" x1="430" x2="430" y1="88" y2="518"/>
+<text class="tick" x="430" y="536" text-anchor="middle">40 s</text>
+<line class="grid" x1="560" x2="560" y1="88" y2="518"/>
+<text class="tick" x="560" y="536" text-anchor="middle">60 s</text>
+<line class="grid" x1="690" x2="690" y1="88" y2="518"/>
+<text class="tick" x="690" y="536" text-anchor="middle">80 s</text>
+<text class="group" x="158" y="127" text-anchor="end">Fastify · Actions</text>
+<g><title>Fastify · Actions, New app per file: 32.2 s</title><path class="per-file" d="M170 96h205.43a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-205.43z"/></g>
+<text class="value" x="385.43" y="108">32.2 s</text>
+<g><title>Fastify · Actions, RunWarm pool: 28.2 s</title><path class="pooled" d="M170 114h179.495a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-179.495z"/></g>
+<text class="value" x="359.495" y="126">28.2 s</text>
+<g><title>Fastify · Actions, RunWarm instances: 27.8 s</title><path class="instanced" d="M170 132h176.375a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-176.375z"/></g>
+<text class="value" x="356.375" y="144">27.8 s</text>
+<text class="group" x="158" y="201" text-anchor="end">Fastify · Local</text>
+<g><title>Fastify · Local, New app per file: 59.6 s</title><path class="per-file" d="M170 170h383.4609375a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-383.4609375z"/></g>
+<text class="value" x="563.4609375" y="182">59.6 s</text>
+<g><title>Fastify · Local, RunWarm pool: 53.3 s</title><path class="pooled" d="M170 188h342.6328125a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-342.6328125z"/></g>
+<text class="value" x="522.6328125" y="200">53.3 s</text>
+<g><title>Fastify · Local, RunWarm instances: 48.8 s</title><path class="instanced" d="M170 206h312.875a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-312.875z"/></g>
+<text class="value" x="492.875" y="218">48.8 s</text>
+<text class="group" x="158" y="275" text-anchor="end">Express · Actions</text>
+<g><title>Express · Actions, New app per file: 32.1 s</title><path class="per-file" d="M170 244h204.90999999999997a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-204.90999999999997z"/></g>
+<text class="value" x="384.90999999999997" y="256">32.1 s</text>
+<g><title>Express · Actions, RunWarm pool: 30.8 s</title><path class="pooled" d="M170 262h196.07000000000005a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-196.07000000000005z"/></g>
+<text class="value" x="376.07000000000005" y="274">30.8 s</text>
+<g><title>Express · Actions, RunWarm instances: 31.1 s</title><path class="instanced" d="M170 280h198.47500000000002a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-198.47500000000002z"/></g>
+<text class="value" x="378.475" y="292">31.1 s</text>
+<text class="group" x="158" y="349" text-anchor="end">Express · Local</text>
+<g><title>Express · Local, New app per file: 56.3 s</title><path class="per-file" d="M170 318h362.03125a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-362.03125z"/></g>
+<text class="value" x="542.03125" y="330">56.3 s</text>
+<g><title>Express · Local, RunWarm pool: 53.1 s</title><path class="pooled" d="M170 336h341.0078125a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-341.0078125z"/></g>
+<text class="value" x="521.0078125" y="348">53.1 s</text>
+<g><title>Express · Local, RunWarm instances: 49.0 s</title><path class="instanced" d="M170 354h314.6015625a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-314.6015625z"/></g>
+<text class="value" x="494.6015625" y="366">49.0 s</text>
+<text class="group" x="158" y="423" text-anchor="end">NestJS · Actions</text>
+<g><title>NestJS · Actions, New app per file: 59.5 s</title><path class="per-file" d="M170 392h382.62a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-382.62z"/></g>
+<text class="value" x="562.62" y="404">59.5 s</text>
+<g><title>NestJS · Actions, RunWarm pool: 45.6 s</title><path class="pooled" d="M170 410h292.66a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-292.66z"/></g>
+<text class="value" x="472.66" y="422">45.6 s</text>
+<g><title>NestJS · Actions, RunWarm instances: 46.0 s</title><path class="instanced" d="M170 428h295.325a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-295.325z"/></g>
+<text class="value" x="475.325" y="440">46.0 s</text>
+<text class="group" x="158" y="497" text-anchor="end">NestJS · Local</text>
+<g><title>NestJS · Local, New app per file: 78.8 s</title><path class="per-file" d="M170 466h507.875a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-507.875z"/></g>
+<text class="value" x="687.875" y="478">78.8 s</text>
+<g><title>NestJS · Local, RunWarm pool: 56.6 s</title><path class="pooled" d="M170 484h363.65625a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-363.65625z"/></g>
+<text class="value" x="543.65625" y="496">56.6 s</text>
+<g><title>NestJS · Local, RunWarm instances: 51.2 s</title><path class="instanced" d="M170 502h328.515625a4 4 0 0 1 4 4v8a4 4 0 0 1 -4 4h-328.515625z"/></g>
+<text class="value" x="508.515625" y="514">51.2 s</text>
+<line class="axis" x1="170" x2="170" y1="88" y2="518"/>
+</svg>
