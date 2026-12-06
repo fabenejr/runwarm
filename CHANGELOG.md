@@ -8,7 +8,6 @@
 - The metrics report adds `processStart` and `profileImport`, which with `bootstrap` make up a worker's cold start, and `peakConcurrentCases`.
 - The benchmark adds the `instanced` mode, measures CPU and memory on Windows as well as Linux, and reports the memory of the application processes alone. The README compares GitHub Actions with a local 12-core machine, where instances use 81% to 90% less memory for the application processes than the pool.
 - Lifecycle commands carry an id, so a late answer from a worker that timed out is never taken for another command's answer.
-
 - `app-prewarm` option starts the given number of applications in the background before the first test asks for one, so a slow `start` overlaps with tap loading the test files. It is off by default. A warm-up that fails discards the worker, and the next test starts a new one and sees the real error.
 - `app-metrics-file` option writes the metrics report as JSON to a file, so CI can read it without relying on the runner's stderr.
 - The metrics report adds `workersDiscarded`, `resetFailures` and a `prepare` timing. The existing fields keep their meaning, and `reset` still counts every attempt.
