@@ -220,7 +220,71 @@ describe('runwarm tap plugin', { skip }, () => {
 
   test('t.withApp without a profile explains how to configure it', async t => {
     const { env } = await scenario(t)
-    failed(await tap(['--disable-coverage', '--reporter=tap', await passingCase()], env), /set app-profile/)
+    failed(await tap(['--disable-coverage', '--reporter=tap', await passingCase()], env), /RunWarm is idle.*set app-profile/)
+  })
+
+  test('withApp outside the tap runner says the plugin is missing', async t => {
+    const { env } = await scenario(t)
+    for (const name of ['RUNWARM_SOCKET', 'RUNWARM_TOKEN', 'RUNWARM_IDLE']) delete env[name]
+    const file = await source('outside.js', `
+      import { withApp } from 'runwarm'
+      await withApp('outside', () => {}).catch(error => console.log(error.message))
+    `)
+    const output = await new Promise((resolve, reject) => {
+      execFile(process.execPath, [file], { cwd: project.dir, env }, (error, stdout) => error ? reject(error) : resolve(stdout))
+    })
+    assert.match(output, /RunWarm is not running.*tap plugin add runwarm\/plugin/)
+  })
+
+  test('metrics count failed resets and discarded workers', async t => {
+    const { env } = await scenario(t)
+    const result = await tap(runArgs(fixtures('recovery'), { extra: ['--app-metrics'] }), env)
+    passed(result)
+    const report = JSON.parse(/^runwarm metrics: (.+)$/m.exec(result.stderr)[1])
+    assert.equal(report.workersStarted, 2)
+    assert.equal(report.workersDiscarded, 1)
+    assert.equal(report.resetFailures, 1)
+    assert.equal(report.prepare.count, 2)
+  })
+
+  test('app-prewarm starts the application before the first test asks for it', async t => {
+    const { dir, env } = await scenario(t)
+    const profile = await source('warm-profile.js', `
+      import { createServer } from 'node:http'
+      import { once } from 'node:events'
+      import { setTimeout } from 'node:timers/promises'
+      export default {
+        async start() {
+          await setTimeout(1500)
+          const server = createServer((_request, response) => response.end('ok'))
+          server.listen(0, '127.0.0.1')
+          await once(server, 'listening')
+          return { server, url: 'http://127.0.0.1:' + server.address().port }
+        },
+        reset() {},
+        stop: ({ server }) => new Promise(resolve => server.close(resolve)),
+      }
+    `)
+    // The case waits longer than the start takes, so only a warm worker is ready on arrival.
+    const file = await source('late.test.js', `
+      import t from 'tap'
+      import { setTimeout } from 'node:timers/promises'
+      t.test('asks late', async t => {
+        await setTimeout(3000)
+        await t.withApp(async ({ url }) => t.equal(await (await fetch(url)).text(), 'ok'))
+      })
+    `)
+    const metricsFile = join(dir, 'metrics.json')
+    passed(await tap(runArgs([file], { profile, extra: ['--app-prewarm=1', '--app-metrics-file=' + metricsFile] }), env))
+    const report = JSON.parse(await readFile(metricsFile, 'utf8'))
+    assert.equal(report.workersStarted, 1)
+    assert.ok(report.bootstrap.totalMs >= 1400, 'the application did not start through the profile')
+    assert.ok(report.prepare.maxMs < 1000, 'the case waited for the start: ' + report.prepare.maxMs)
+  })
+
+  test('an invalid prewarm count fails the run', async t => {
+    const { env } = await scenario(t)
+    failed(await tap(runArgs([await passingCase()], { extra: ['--app-prewarm=-1'] }), env), /app-prewarm must be a non-negative integer/)
   })
 
   test('options are read from .taprc, also by list and replay', async t => {

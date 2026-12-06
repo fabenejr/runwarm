@@ -61,7 +61,9 @@ Pass them on the command line or set them in `.taprc`.
 | --- | --- | --- |
 | `app-profile` | none | Module whose default export is the application profile. The plugin stays idle without it |
 | `app-workers` | `1` | Maximum number of running applications |
-| `app-metrics` | off | Write one `runwarm metrics: {...}` JSON line to stderr when the run ends |
+| `app-metrics` | off | Write one `runwarm metrics: {...}` JSON line to stderr when the run ends. The default tap reporter hides the runner's stderr, so use `2>&1` or `app-metrics-file` |
+| `app-metrics-file` | none | Write the same metrics as JSON to this file when the run ends. It works without `app-metrics` |
+| `app-prewarm` | `0` | Number of applications to start in the background before the first test asks for one, up to `app-workers`. Use it when `start` is slow. The applications start even if no test calls `withApp` |
 | `app-timeout` | `30` | Seconds each profile hook may take, including `start`. A worker that runs over is discarded |
 
 ```yaml
@@ -72,7 +74,7 @@ disable-coverage: true
 
 `app-workers` limits running applications and tap's `--jobs` limits concurrent test files.
 
-The metrics report includes total duration, workers started, completed bootstrap hooks, time waiting for a worker, reset round-trip time and the highest peak RSS of any application process.
+The metrics report includes total duration, workers started and discarded, failed resets, completed bootstrap hooks, time waiting for a free worker (`queueWait`), time to prepare a worker for a case (`prepare`, which includes `start` for the first case that reaches a new worker), reset round-trip time and the highest peak RSS of any application process. The `reset` timings count every attempt, including failed ones, and `resetFailures` counts the failures.
 
 ## Define an application profile
 
@@ -100,6 +102,12 @@ The HTTPS example reads PEM files from `EXAMPLE_TLS_CERT` and `EXAMPLE_TLS_KEY`.
 5. On release, the worker resets the application and takes the next case.
 
 The runner listens on a Unix socket in a private temporary directory, or on a named pipe on Windows, with a random token for each run. Workers start on demand and callers queue in arrival order when all are busy. Test requests go directly to the application. If preparation or reset fails, or the client disconnects during a reservation, the coordinator runs the worker's `stop` hook while it still responds and then discards it. Lifecycle commands time out after `app-timeout` seconds. A worker that times out is discarded without `stop`. Application workers do not inherit the pool's socket address and token.
+
+## Troubleshooting
+
+- `RunWarm is not running`: the plugin is not installed in this project. Run `npx tap plugin add runwarm/plugin`.
+- `RunWarm is idle`: the plugin is loaded but no profile is set. Pass `--app-profile=<module>` or set `app-profile` in `.taprc`.
+- `EPERM: operation not permitted, symlink` on Windows while running `tap plugin add`: Windows only lets a process create directory symlinks with developer mode (Settings > System > For developers) or an elevated shell. Reopen the terminal and the editor after enabling it. This comes from node-tap's plugin build, not from RunWarm. To check the permission, run `node -e "require('fs').symlinkSync(process.cwd(), 'link-test', 'dir')"` and delete `link-test` afterwards.
 
 ## Limitations
 

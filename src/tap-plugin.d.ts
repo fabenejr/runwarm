@@ -2,6 +2,8 @@ export declare const config: {
   'app-profile': { type: 'string'; description: string }
   'app-workers': { type: 'number'; default: number; description: string }
   'app-metrics': { type: 'boolean'; description: string }
+  'app-metrics-file': { type: 'string'; description: string }
+  'app-prewarm': { type: 'number'; default: number; description: string }
   'app-timeout': { type: 'number'; default: number; description: string }
 }
 
