@@ -16,6 +16,7 @@ const { values } = parseArgs({
   options: {
     framework: { type: 'string', default: 'fastify' },
     resources: { type: 'boolean', default: false },
+    'type-strip-only': { type: 'boolean', default: true },
     mode: { type: 'string', multiple: true, default: standardModes },
     files: { type: 'string', default: '6' },
     cases: { type: 'string', default: '4' },
@@ -27,8 +28,15 @@ const { values } = parseArgs({
     'bootstrap-ms': { type: 'string', default: '150' },
     'timeout-seconds': { type: 'string', default: '120' },
   },
+  allowNegative: true,
 })
-const { framework: frameworkId, resources: collectResources, mode: requestedModes, ...numericOptions } = values
+const {
+  framework: frameworkId,
+  resources: collectResources,
+  mode: requestedModes,
+  'type-strip-only': typeStripOnly,
+  ...numericOptions
+} = values
 if (collectResources && !['linux', 'win32'].includes(process.platform)) throw new Error('--resources requires Linux or Windows')
 for (const mode of requestedModes) {
   if (!supportedModes.includes(mode)) {
@@ -69,7 +77,8 @@ function median(samples) {
 
 async function measure(cwd, files, mode) {
   const pooled = mode === 'pooled' || mode === 'instanced'
-  const tapArgs = ['--jobs=' + settings.jobs, '--disable-coverage', '--reporter=terse', ...files]
+  const typeScriptArg = typeStripOnly ? '--type-strip-only' : '--no-type-strip-only'
+  const tapArgs = ['--jobs=' + settings.jobs, '--disable-coverage', '--reporter=terse', typeScriptArg, ...files]
   const args = pooled
     ? [project.tap, '--app-profile=benchmark/profile.js', '--app-workers=' + settings.workers,
         '--app-instances=' + (mode === 'instanced' ? settings.instances : 1), '--app-metrics', ...tapArgs]
@@ -157,7 +166,8 @@ try {
       name: framework.name,
       version: require(framework.packageName + '/package.json').version,
     },
-    settings, node: process.version, tap: require('tap/package.json').version, platform: process.platform, summary, runs,
+    settings: { ...settings, 'type-strip-only': typeStripOnly },
+    node: process.version, tap: require('tap/package.json').version, platform: process.platform, summary, runs,
   }, null, 2))
 } finally {
   await project.remove()
