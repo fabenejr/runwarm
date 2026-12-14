@@ -165,7 +165,35 @@ The runner listens on a Unix socket in a private temporary directory, or on a na
 
 The benchmark packs RunWarm, installs it in a temporary project, adds the plugin and runs the same HTTP cases against a real Fastify, Express or NestJS application with no artificial startup delay. Each case lists, creates and lists orders. It compares a new application per case or per file with the RunWarm pool (`start`/`reset`/`stop`, one case per worker at a time) and with RunWarm instances (an [isolated profile](#isolated-instances) with `app-instances` equal to the tap jobs, so one worker serves every case).
 
+The benchmark now enables tap's [`type-strip-only` option](https://node-tap.org/cli/#--type-strip-only) for every mode. The generated tests are JavaScript, so they can skip initializing the `ts-node` loader in each test process. To use the same setting in a compatible suite, add this to `.taprc`:
+
+```yaml
+type-strip-only: true
+```
+
+For TypeScript tests, this uses Node's native type stripping and bypasses tap's TypeScript compilation and type checking.
+
+### Local benchmark with native type stripping
+
+These Windows runs use Node.js 24.22.2, tap 21.8.1, 12 files, two HTTP cases per file, four jobs, up to four application workers and no artificial bootstrap delay. Coverage and the Node compile cache were disabled. The table reports medians across three rounds. Peak memory is the sampled private memory of the whole process tree.
+
+| Framework | Per file | Pooled | Instanced |
+| --- | ---: | ---: | ---: |
+| [Express](benchmark/results/windows-local-express-24-cases-node24.json) | 3.70 s / 511 MiB | 3.32 s / 576 MiB | 3.59 s / 486 MiB |
+| [Fastify](benchmark/results/windows-local-fastify-24-cases-node24.json) | 3.92 s / 508 MiB | 3.74 s / 593 MiB | 3.86 s / 524 MiB |
+| [NestJS](benchmark/results/windows-local-nestjs-24-cases-node24.json) | 5.92 s / 725 MiB | 3.63 s / 665 MiB | 4.33 s / 502 MiB |
+
+In the matched Express run with tap's default loader, per-file, pooled and instanced took 5.40 s, 5.32 s and 5.44 s, respectively. Enabling `type-strip-only` reduced wall time by 32% to 38% across those modes. In the instanced mode, it also reduced peak tree memory from 1,103 to 486 MiB (56%). [Default-loader results](benchmark/results/windows-local-express-default-loader-24-cases-node24.json)
+
+Reproduce the Express run with the command below. Use `--no-type-strip-only` for the same run with tap's default loader.
+
+```sh
+npm run --silent benchmark -- --framework express --files 12 --cases 2 --jobs 4 --workers 4 --bootstrap-ms 0 --mode per-file --mode pooled --mode instanced --resources
+```
+
 ### GitHub Actions vs a local machine
+
+This comparison and the historical cross-platform and stress results below used tap's default TypeScript loader.
 
 On a developer machine tap runs as many test files at once as there are CPU cores. The pool then keeps one application process per busy job, while instances serve every job from one process. The same 120 cases were run on GitHub Actions (Linux, 2 jobs) and on a local Windows 11 machine with 12 cores (12 jobs). Each chart shows the two machines as separate blocks, and the percentage next to each instances bar compares it with the pool on the same machine.
 
@@ -247,7 +275,7 @@ The Actions figures come from the `Application pool benchmark` workflow on GitHu
 npm run --silent benchmark -- --framework fastify --bootstrap-ms 0
 ```
 
-`--framework` accepts `fastify`, `express` and `nestjs`, and `--mode` picks `per-case`, `per-file`, `pooled` or `instanced` (all four by default). `--instances` sets the cases each worker serves in the `instanced` mode and defaults to `--jobs`. `--resources` adds CPU and memory sampling: on Linux with procps, GNU `time` and GNU `timeout`, and on Windows through CIM in PowerShell. To reproduce the local comparison on a 12-core machine, run `npm run --silent benchmark -- --framework nestjs --files 30 --cases 4 --jobs 12 --workers 12 --bootstrap-ms 0 --mode per-file --mode pooled --mode instanced --resources`. `node benchmark/chart.js` draws the charts from the result files.
+`--framework` accepts `fastify`, `express` and `nestjs`, and `--mode` picks `per-case`, `per-file`, `pooled` or `instanced` (all four by default). `--instances` sets the cases each worker serves in the `instanced` mode and defaults to `--jobs`. Pass `--no-type-strip-only` to measure with tap's default TypeScript loader. The JSON output records which setting was used. `--resources` adds CPU and memory sampling: on Linux with procps, GNU `time` and GNU `timeout`, and on Windows through CIM in PowerShell. To reproduce the historical local comparison on a 12-core machine, run `npm run --silent benchmark -- --framework nestjs --files 30 --cases 4 --jobs 12 --workers 12 --bootstrap-ms 0 --mode per-file --mode pooled --mode instanced --no-type-strip-only --resources`. `node benchmark/chart.js` draws the charts from the result files.
 
 ## Status and roadmap
 
