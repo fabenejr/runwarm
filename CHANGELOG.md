@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
 
 - Workers now finish disposing outstanding instances and run `shutdown` even when a synchronous `dispose` hook returns nothing or throws. The first cleanup failure is preserved.
 - Benchmarks use locked dependencies and report the framework and tap versions installed in the temporary project.
