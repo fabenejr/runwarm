@@ -6,7 +6,9 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { pathToFileURL } from 'node:url'
 import selfsigned from 'selfsigned'
+import { Pool } from '../src/pool.js'
 import { createProject } from './helpers/project.js'
 
 // The tap plugin build creates symlinks, which Windows only allows with
@@ -34,6 +36,41 @@ const alive = pid => {
   } catch (error) {
     return error.code !== 'ESRCH'
   }
+}
+
+for (const first of ['sync', 'throw', 'reject']) {
+  test('worker drains outstanding instances on stop with dispose mode ' + first, async t => {
+    const dir = await mkdtemp(join(tmpdir(), 'runwarm-stop-'))
+    t.after(() => rm(dir, { recursive: true, force: true }))
+    const profile = join(dir, 'profile.mjs')
+    await writeFile(profile, `
+      import { appendFileSync } from 'node:fs'
+      const record = event => appendFileSync(new URL('./events', import.meta.url), event + '\\n')
+      export default {
+        instance() { return { url: 'http://127.0.0.1' } },
+        dispose(shared, instance, { caseName }) {
+          record(caseName)
+          if (caseName === 'throw') throw new Error('sync failure')
+          if (caseName === 'reject') return Promise.reject(new Error('async failure'))
+        },
+        shutdown() {
+          record('shutdown')
+          if (${first === 'throw'}) throw new Error('secondary shutdown failure')
+        },
+      }
+    `)
+    const pool = new Pool(pathToFileURL(profile).href, 1, undefined, 10000, 2)
+    try {
+      for (const name of [first, 'second']) {
+        const slot = await pool.acquire(new AbortController().signal)
+        await pool.openCase(slot, name)
+      }
+    } finally {
+      if (first === 'sync') await pool.close()
+      else await assert.rejects(pool.close(), { message: first === 'throw' ? 'sync failure' : 'async failure' })
+    }
+    assert.equal(await readFile(join(dir, 'events'), 'utf8'), first + '\nsecond\nshutdown\n')
+  })
 }
 
 describe('runwarm tap plugin', { skip }, () => {

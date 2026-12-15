@@ -97,10 +97,18 @@ async function stop() {
   // Instances of cases that never released are closed before the shared state goes away.
   const failures = []
   for (const [instanceId, { instance, caseName }] of instances) {
-    await profile.dispose(shared, instance, { workerId, instanceId, caseName }).catch(error => failures.push(error))
+    try {
+      await profile.dispose(shared, instance, { workerId, instanceId, caseName })
+    } catch (error) {
+      failures.push(error)
+    }
   }
   instances.clear()
-  await profile.shutdown?.(shared)
+  try {
+    await profile.shutdown?.(shared)
+  } catch (error) {
+    failures.push(error)
+  }
   if (failures.length) throw failures[0]
   return { ok: true }
 }
