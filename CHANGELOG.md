@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - Enable `--app-track-imports` on Node.js 24 to include worker imports in `tap --changed`. Runs with no selected tests now exit without starting a coordinator.
 - Cancel queued reservations without rebuilding the waiting list and stop searching for a worker as soon as an idle one is available.
