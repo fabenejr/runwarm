@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- Workers now finish disposing outstanding instances and run `shutdown` even when a synchronous `dispose` hook returns nothing or throws. The first cleanup failure is preserved.
+- Benchmarks use locked dependencies and report the framework and tap versions installed in the temporary project.
+
 ## 0.3.0
 
 - Isolated profiles: a profile with `boot`, `instance`, `dispose` and `shutdown` hooks boots shared state once per worker and gives every case an application instance of its own, so no case waits for a reset. With the new `app-instances` option above `1`, one worker serves that many cases at the same time. A disconnected case only disposes its instance. Globals that appear in a worker after a case are reported on stderr and counted in `isolationWarnings`.

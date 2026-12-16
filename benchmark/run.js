@@ -56,7 +56,6 @@ const settings = Object.fromEntries(Object.entries(numericOptions).map(([key, va
 const timeout = settings['timeout-seconds'] * 1000
 if (timeout > 2_147_483_647) throw new Error('--timeout-seconds is too large')
 
-const require = createRequire(import.meta.url)
 const metricPrefix = 'runwarm metrics: '
 
 const run0IsPooled = samples => 'queueWait' in samples[0]
@@ -127,6 +126,7 @@ async function measure(cwd, files, mode) {
 // The plugin is measured the way users install it: packed, installed and built.
 const project = await createProject()
 const cwd = project.dir
+const require = createRequire(join(cwd, 'package.json'))
 try {
   const files = Array.from({ length: settings.files }, (_, index) => 'order-' + index + '.test.mjs')
   await Promise.all(files.map((file, index) => writeFile(join(cwd, file),
