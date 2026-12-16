@@ -5,11 +5,11 @@
     "version": "5.3.0"
   },
   "settings": {
+    "bootstrap-ms": 0,
     "files": 12,
     "cases": 2,
     "jobs": 4,
     "workers": 4,
-    "bootstrap-ms": 0,
     "rounds": 3,
     "timeout-seconds": 120,
     "instances": 4,
@@ -21,49 +21,49 @@
   "summary": [
     {
       "mode": "per-file",
-      "medianWallMs": 5401.367100000003,
+      "medianWallMs": 4673.5639999999985,
       "medianBootstraps": 12,
       "medianTestProcesses": 12,
-      "medianBootstrapTotalMs": 216.54179999999974,
+      "medianBootstrapTotalMs": 203.29669999999976,
       "medianQueueWaitTotalMs": null,
-      "medianResetTotalMs": 0.9401999999995496,
-      "maxAppProcessRssKiB": 259148,
+      "medianResetTotalMs": 0.7080000000005384,
+      "maxAppProcessRssKiB": 261584,
       "resources": {
-        "medianCpuSeconds": 19.421875,
-        "medianPeakTreeMemoryKiB": 1092156,
+        "medianCpuSeconds": 17.09375,
+        "medianPeakTreeMemoryKiB": 1091496,
         "medianPeakAppMemoryKiB": 0,
         "memoryKind": "private"
       }
     },
     {
       "mode": "pooled",
-      "medianWallMs": 5322.718000000001,
+      "medianWallMs": 4454.315600000002,
       "medianBootstraps": 4,
       "medianTestProcesses": 12,
-      "medianBootstrapTotalMs": 77.64920000000001,
-      "medianQueueWaitTotalMs": 37.01369999999838,
-      "medianResetTotalMs": 48.78359999999884,
-      "maxAppProcessRssKiB": 67464,
+      "medianBootstrapTotalMs": 69.00829999999999,
+      "medianQueueWaitTotalMs": 37.732599999999366,
+      "medianResetTotalMs": 43.110699999997905,
+      "maxAppProcessRssKiB": 69512,
       "resources": {
-        "medianCpuSeconds": 19.953125,
-        "medianPeakTreeMemoryKiB": 1216040,
-        "medianPeakAppMemoryKiB": 134972,
+        "medianCpuSeconds": 17.328125,
+        "medianPeakTreeMemoryKiB": 1226060,
+        "medianPeakAppMemoryKiB": 136836,
         "memoryKind": "private"
       }
     },
     {
       "mode": "instanced",
-      "medianWallMs": 5435.6584,
+      "medianWallMs": 4600.714200000002,
       "medianBootstraps": 1,
       "medianTestProcesses": 12,
-      "medianBootstrapTotalMs": 0.025300000000015643,
-      "medianQueueWaitTotalMs": 10.905200000001287,
-      "medianResetTotalMs": 37.36789999999837,
-      "maxAppProcessRssKiB": 69464,
+      "medianBootstrapTotalMs": 0.014399999999994861,
+      "medianQueueWaitTotalMs": 10.329600000002984,
+      "medianResetTotalMs": 29.837599999998474,
+      "maxAppProcessRssKiB": 71260,
       "resources": {
-        "medianCpuSeconds": 17.78125,
-        "medianPeakTreeMemoryKiB": 1129748,
-        "medianPeakAppMemoryKiB": 36208,
+        "medianCpuSeconds": 16.21875,
+        "medianPeakTreeMemoryKiB": 1117124,
+        "medianPeakAppMemoryKiB": 35916,
         "memoryKind": "private"
       }
     }
@@ -72,379 +72,379 @@
     {
       "round": 1,
       "mode": "per-file",
-      "wallMs": 4779.993199999997,
+      "wallMs": 6167.0718000000015,
       "testProcesses": 12,
       "resources": {
-        "cpuSeconds": 17.796875,
-        "peakTreeMemoryKiB": 1079140,
+        "cpuSeconds": 21.34375,
+        "peakTreeMemoryKiB": 1093308,
         "peakAppMemoryKiB": 0,
         "memoryKind": "private",
-        "memorySamples": 24
+        "memorySamples": 33
       },
       "bootstrap": {
         "count": 12,
-        "totalMs": 185.08879999999988,
-        "maxMs": 17.04309999999998
+        "totalMs": 275.41729999999984,
+        "maxMs": 45.62220000000002
       },
       "reset": {
         "count": 24,
-        "totalMs": 0.9401999999995496,
-        "maxMs": 0.355199999999968
+        "totalMs": 0.7502000000001772,
+        "maxMs": 0.11110000000007858
       },
-      "maxAppProcessRssKiB": 259148
+      "maxAppProcessRssKiB": 261584
     },
     {
       "round": 1,
       "mode": "pooled",
-      "wallMs": 5322.718000000001,
+      "wallMs": 4454.315600000002,
       "testProcesses": 12,
       "resources": {
-        "cpuSeconds": 27.703125,
-        "peakTreeMemoryKiB": 1486720,
-        "peakAppMemoryKiB": 135436,
+        "cpuSeconds": 17.328125,
+        "peakTreeMemoryKiB": 1222164,
+        "peakAppMemoryKiB": 136836,
         "memoryKind": "private",
-        "memorySamples": 22
+        "memorySamples": 27
       },
       "version": 1,
-      "durationMs": 4417.98,
+      "durationMs": 3591.2726,
       "workersStarted": 4,
       "workersDiscarded": 0,
       "resetFailures": 0,
       "isolationWarnings": 0,
       "peakConcurrentCases": 4,
-      "maxAppProcessRssKiB": 66928,
+      "maxAppProcessRssKiB": 69512,
       "processStart": {
         "count": 4,
-        "totalMs": 134.2283,
-        "maxMs": 35.0848
+        "totalMs": 125.2652,
+        "maxMs": 33.8106
       },
       "profileImport": {
         "count": 4,
-        "totalMs": 495.49219999999997,
-        "maxMs": 125.4169
+        "totalMs": 457.84720000000004,
+        "maxMs": 116.78900000000002
       },
       "bootstrap": {
         "count": 4,
-        "totalMs": 77.64920000000001,
-        "maxMs": 21.201699999999988
+        "totalMs": 69.00829999999999,
+        "maxMs": 18.112499999999983
       },
       "queueWait": {
         "count": 24,
-        "totalMs": 37.01369999999838,
-        "maxMs": 9.222899999999981
+        "totalMs": 44.22359999999685,
+        "maxMs": 12.352799999999888
       },
       "prepare": {
         "count": 24,
-        "totalMs": 792.963,
-        "maxMs": 198.72369999999978
+        "totalMs": 740.4987000000001,
+        "maxMs": 186.27779999999984
       },
       "reset": {
         "count": 24,
-        "totalMs": 48.78359999999884,
-        "maxMs": 20.65859999999975
+        "totalMs": 43.110699999997905,
+        "maxMs": 20.379299999999603
       }
     },
     {
       "round": 1,
       "mode": "instanced",
-      "wallMs": 4800.941500000001,
+      "wallMs": 4600.714200000002,
       "testProcesses": 12,
       "resources": {
-        "cpuSeconds": 17.015625,
-        "peakTreeMemoryKiB": 1129748,
-        "peakAppMemoryKiB": 36068,
+        "cpuSeconds": 16.21875,
+        "peakTreeMemoryKiB": 1117124,
+        "peakAppMemoryKiB": 36104,
         "memoryKind": "private",
-        "memorySamples": 22
+        "memorySamples": 28
       },
       "version": 1,
-      "durationMs": 3882.0715,
+      "durationMs": 3719.0881999999997,
       "workersStarted": 1,
       "workersDiscarded": 0,
       "resetFailures": 0,
       "isolationWarnings": 0,
       "peakConcurrentCases": 4,
-      "maxAppProcessRssKiB": 69352,
+      "maxAppProcessRssKiB": 71192,
       "processStart": {
         "count": 1,
-        "totalMs": 24.7431,
-        "maxMs": 24.7431
+        "totalMs": 27.873,
+        "maxMs": 27.873
       },
       "profileImport": {
         "count": 1,
-        "totalMs": 103.57979999999999,
-        "maxMs": 103.57979999999999
+        "totalMs": 89.0172,
+        "maxMs": 89.0172
       },
       "bootstrap": {
         "count": 1,
-        "totalMs": 0.025300000000015643,
-        "maxMs": 0.025300000000015643
+        "totalMs": 0.018000000000000682,
+        "maxMs": 0.018000000000000682
       },
       "queueWait": {
         "count": 24,
-        "totalMs": 10.905200000001287,
-        "maxMs": 10.290300000000116
+        "totalMs": 10.329600000002984,
+        "maxMs": 9.739000000000033
       },
       "prepare": {
         "count": 24,
-        "totalMs": 639.7096999999997,
-        "maxMs": 164.34989999999993
+        "totalMs": 581.0073999999979,
+        "maxMs": 149.07359999999994
       },
       "reset": {
         "count": 24,
-        "totalMs": 44.830099999999675,
-        "maxMs": 15.319299999999657
+        "totalMs": 79.57859999999755,
+        "maxMs": 43.797000000000025
       }
     },
     {
       "round": 2,
       "mode": "pooled",
-      "wallMs": 5088.570800000001,
+      "wallMs": 4805.5435,
       "testProcesses": 12,
       "resources": {
-        "cpuSeconds": 18.671875,
-        "peakTreeMemoryKiB": 1199528,
-        "peakAppMemoryKiB": 134972,
+        "cpuSeconds": 17.578125,
+        "peakTreeMemoryKiB": 1232084,
+        "peakAppMemoryKiB": 136420,
         "memoryKind": "private",
-        "memorySamples": 22
+        "memorySamples": 28
       },
       "version": 1,
-      "durationMs": 4146.382,
+      "durationMs": 3942.6573999999996,
       "workersStarted": 4,
       "workersDiscarded": 0,
       "resetFailures": 0,
       "isolationWarnings": 0,
       "peakConcurrentCases": 4,
-      "maxAppProcessRssKiB": 66916,
+      "maxAppProcessRssKiB": 68860,
       "processStart": {
         "count": 4,
-        "totalMs": 105.9491,
-        "maxMs": 26.8115
+        "totalMs": 109.6412,
+        "maxMs": 29.3907
       },
       "profileImport": {
         "count": 4,
-        "totalMs": 412.03589999999997,
-        "maxMs": 105.3902
+        "totalMs": 469.7016,
+        "maxMs": 124.4271
       },
       "bootstrap": {
         "count": 4,
-        "totalMs": 72.4135,
-        "maxMs": 22.194799999999987
+        "totalMs": 70.09220000000002,
+        "maxMs": 20.645399999999995
       },
       "queueWait": {
         "count": 24,
-        "totalMs": 31.361900000000333,
-        "maxMs": 8.155700000000024
+        "totalMs": 36.255800000001045,
+        "maxMs": 10.073000000000093
       },
       "prepare": {
         "count": 24,
-        "totalMs": 658.9219999999991,
-        "maxMs": 168.90789999999993
+        "totalMs": 730.8502999999998,
+        "maxMs": 194.84460000000013
       },
       "reset": {
         "count": 24,
-        "totalMs": 60.27479999999787,
-        "maxMs": 27.077499999999873
+        "totalMs": 62.26610000000119,
+        "maxMs": 20.12570000000005
       }
     },
     {
       "round": 2,
       "mode": "instanced",
-      "wallMs": 5444.798499999997,
+      "wallMs": 4776.394700000004,
       "testProcesses": 12,
       "resources": {
-        "cpuSeconds": 18.4375,
-        "peakTreeMemoryKiB": 1098120,
-        "peakAppMemoryKiB": 36208,
+        "cpuSeconds": 17.734375,
+        "peakTreeMemoryKiB": 1114096,
+        "peakAppMemoryKiB": 35308,
         "memoryKind": "private",
-        "memorySamples": 22
+        "memorySamples": 28
       },
       "version": 1,
-      "durationMs": 4474.1652,
+      "durationMs": 3846.9077,
       "workersStarted": 1,
       "workersDiscarded": 0,
       "resetFailures": 0,
       "isolationWarnings": 0,
       "peakConcurrentCases": 4,
-      "maxAppProcessRssKiB": 69396,
+      "maxAppProcessRssKiB": 71108,
       "processStart": {
         "count": 1,
-        "totalMs": 31.8162,
-        "maxMs": 31.8162
+        "totalMs": 23.3739,
+        "maxMs": 23.3739
       },
       "profileImport": {
         "count": 1,
-        "totalMs": 122.33019999999999,
-        "maxMs": 122.33019999999999
+        "totalMs": 81.727,
+        "maxMs": 81.727
       },
       "bootstrap": {
         "count": 1,
-        "totalMs": 0.020700000000005048,
-        "maxMs": 0.020700000000005048
+        "totalMs": 0.014399999999994861,
+        "maxMs": 0.014399999999994861
       },
       "queueWait": {
         "count": 24,
-        "totalMs": 11.765000000001692,
-        "maxMs": 11.127899999999954
+        "totalMs": 10.01819999999907,
+        "maxMs": 9.435300000000097
       },
       "prepare": {
         "count": 24,
-        "totalMs": 779.177000000001,
-        "maxMs": 194.61910000000012
+        "totalMs": 568.3014000000007,
+        "maxMs": 140.5235
       },
       "reset": {
         "count": 24,
-        "totalMs": 28.930499999999938,
-        "maxMs": 2.3238000000001193
+        "totalMs": 29.837599999998474,
+        "maxMs": 4.184299999999894
       }
     },
     {
       "round": 2,
       "mode": "per-file",
-      "wallMs": 6385.00710000001,
+      "wallMs": 4673.5639999999985,
       "testProcesses": 12,
       "resources": {
-        "cpuSeconds": 21.21875,
-        "peakTreeMemoryKiB": 1092156,
+        "cpuSeconds": 17.09375,
+        "peakTreeMemoryKiB": 1089368,
         "peakAppMemoryKiB": 0,
         "memoryKind": "private",
-        "memorySamples": 25
+        "memorySamples": 29
       },
       "bootstrap": {
         "count": 12,
-        "totalMs": 265.2655,
-        "maxMs": 30.886000000000195
+        "totalMs": 203.29669999999976,
+        "maxMs": 22.307199999999966
       },
       "reset": {
         "count": 24,
-        "totalMs": 0.7726000000000113,
-        "maxMs": 0.08709999999996398
+        "totalMs": 0.7080000000005384,
+        "maxMs": 0.09249999999997272
       },
-      "maxAppProcessRssKiB": 259064
+      "maxAppProcessRssKiB": 261508
     },
     {
       "round": 3,
       "mode": "instanced",
-      "wallMs": 5435.6584,
+      "wallMs": 4335.597000000002,
       "testProcesses": 12,
       "resources": {
-        "cpuSeconds": 17.78125,
-        "peakTreeMemoryKiB": 1164944,
-        "peakAppMemoryKiB": 36268,
+        "cpuSeconds": 15.625,
+        "peakTreeMemoryKiB": 1117676,
+        "peakAppMemoryKiB": 35916,
         "memoryKind": "private",
-        "memorySamples": 23
+        "memorySamples": 27
       },
       "version": 1,
-      "durationMs": 4083.6991000000003,
+      "durationMs": 3460.6162,
       "workersStarted": 1,
       "workersDiscarded": 0,
       "resetFailures": 0,
       "isolationWarnings": 0,
       "peakConcurrentCases": 4,
-      "maxAppProcessRssKiB": 69464,
+      "maxAppProcessRssKiB": 71260,
       "processStart": {
         "count": 1,
-        "totalMs": 23.1067,
-        "maxMs": 23.1067
+        "totalMs": 22.716,
+        "maxMs": 22.716
       },
       "profileImport": {
         "count": 1,
-        "totalMs": 99.673,
-        "maxMs": 99.673
+        "totalMs": 83.4522,
+        "maxMs": 83.4522
       },
       "bootstrap": {
         "count": 1,
-        "totalMs": 0.034099999999995134,
-        "maxMs": 0.034099999999995134
+        "totalMs": 0.013400000000004297,
+        "maxMs": 0.013400000000004297
       },
       "queueWait": {
         "count": 24,
-        "totalMs": 9.391300000000683,
-        "maxMs": 8.837800000000243
+        "totalMs": 11.820299999998952,
+        "maxMs": 11.328600000000051
       },
       "prepare": {
         "count": 24,
-        "totalMs": 622.7561999999998,
-        "maxMs": 151.03780000000006
+        "totalMs": 592.5260000000005,
+        "maxMs": 144.5114000000001
       },
       "reset": {
         "count": 24,
-        "totalMs": 37.36789999999837,
-        "maxMs": 11.182700000000295
+        "totalMs": 24.045899999999847,
+        "maxMs": 2.6947000000000116
       }
     },
     {
       "round": 3,
       "mode": "per-file",
-      "wallMs": 5401.367100000003,
+      "wallMs": 4352.289399999994,
       "testProcesses": 12,
       "resources": {
-        "cpuSeconds": 19.421875,
-        "peakTreeMemoryKiB": 1129648,
+        "cpuSeconds": 16.984375,
+        "peakTreeMemoryKiB": 1091496,
         "peakAppMemoryKiB": 0,
         "memoryKind": "private",
-        "memorySamples": 24
+        "memorySamples": 29
       },
       "bootstrap": {
         "count": 12,
-        "totalMs": 216.54179999999974,
-        "maxMs": 20.22829999999999
+        "totalMs": 196.2054999999998,
+        "maxMs": 19.22109999999998
       },
       "reset": {
         "count": 24,
-        "totalMs": 1.1264999999998508,
-        "maxMs": 0.17879999999991014
+        "totalMs": 0.684800000000223,
+        "maxMs": 0.06210000000010041
       },
-      "maxAppProcessRssKiB": 259052
+      "maxAppProcessRssKiB": 261412
     },
     {
       "round": 3,
       "mode": "pooled",
-      "wallMs": 6647.431899999996,
+      "wallMs": 4165.185499999992,
       "testProcesses": 12,
       "resources": {
-        "cpuSeconds": 19.953125,
-        "peakTreeMemoryKiB": 1216040,
-        "peakAppMemoryKiB": 134736,
+        "cpuSeconds": 16.203125,
+        "peakTreeMemoryKiB": 1226060,
+        "peakAppMemoryKiB": 136896,
         "memoryKind": "private",
-        "memorySamples": 26
+        "memorySamples": 27
       },
       "version": 1,
-      "durationMs": 5779.8791,
+      "durationMs": 3292.42,
       "workersStarted": 4,
       "workersDiscarded": 0,
       "resetFailures": 0,
       "isolationWarnings": 0,
       "peakConcurrentCases": 4,
-      "maxAppProcessRssKiB": 67464,
+      "maxAppProcessRssKiB": 68524,
       "processStart": {
         "count": 4,
-        "totalMs": 180.6042,
-        "maxMs": 51.0874
+        "totalMs": 113.44740000000002,
+        "maxMs": 29.2537
       },
       "profileImport": {
         "count": 4,
-        "totalMs": 789.5699,
-        "maxMs": 237.17969999999997
+        "totalMs": 400.2772,
+        "maxMs": 102.9444
       },
       "bootstrap": {
         "count": 4,
-        "totalMs": 140.119,
-        "maxMs": 40.6934
+        "totalMs": 57.32679999999998,
+        "maxMs": 15.502899999999983
       },
       "queueWait": {
         "count": 24,
-        "totalMs": 39.92440000000306,
-        "maxMs": 10.86929999999984
+        "totalMs": 37.732599999999366,
+        "maxMs": 10.076700000000073
       },
       "prepare": {
         "count": 24,
-        "totalMs": 1253.6825000000003,
-        "maxMs": 360.10699999999997
+        "totalMs": 650.3584999999996,
+        "maxMs": 163.15420000000017
       },
       "reset": {
         "count": 24,
-        "totalMs": 8.541399999998248,
-        "maxMs": 0.6512000000002445
+        "totalMs": 7.494500000000016,
+        "maxMs": 0.7019000000000233
       }
     }
   ]
