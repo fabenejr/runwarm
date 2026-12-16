@@ -1,4 +1,9 @@
 const frameworks = new Map([
+  ['sqlite', {
+    name: 'Fastify + SQLite',
+    packageName: 'fastify',
+    load: () => import('../examples/sqlite/profile.js'),
+  }],
   ['fastify', {
     name: 'Fastify',
     packageName: 'fastify',

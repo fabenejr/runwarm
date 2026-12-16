@@ -165,6 +165,7 @@ try {
       id: frameworkId,
       name: framework.name,
       version: require(framework.packageName + '/package.json').version,
+      ...(frameworkId === 'sqlite' && { sqlite: process.versions.sqlite }),
     },
     settings: { ...settings, 'type-strip-only': typeStripOnly },
     node: process.version, tap: require('tap/package.json').version, platform: process.platform, summary, runs,
