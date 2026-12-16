@@ -17,9 +17,33 @@ const instances = new Map()
 let nextInstance = 0
 let baseline
 
+// Load hooks run only in the application process. Keep a stable order so a test
+// process can request just the imports added since it last used this worker.
+let imports
+async function trackImports() {
+  const module = await import('node:module')
+  if (!module.registerHooks) throw new Error('app-track-imports requires Node.js with module.registerHooks')
+  const { fileURLToPath } = await import('node:url')
+  const seen = new Set()
+  imports = []
+  module.registerHooks({
+    load(url, context, nextLoad) {
+      const result = nextLoad(url, context)
+      if (!url.startsWith('file:') || url.includes('/node_modules/')) return result
+      const file = fileURLToPath(url)
+      if (!seen.has(file)) {
+        seen.add(file)
+        imports.push(file)
+      }
+      return result
+    },
+  })
+}
+
 // Loaded on first use so that import and validation errors reach the test.
 function load() {
   loading ??= (async () => {
+    if (process.env.TAP_APP_TRACK_IMPORTS === '1') await trackImports()
     const startedAt = performance.now()
     const profile = defineAppProfile((await import(profileURL)).default)
     importMs = performance.now() - startedAt
@@ -128,6 +152,7 @@ process.on('message', async ({ id, action, ...fields }) => {
   let message
   try {
     message = await actions[action](fields)
+    if (imports && action === 'reset') message.imports = imports.slice(fields.offset ?? 0)
   } catch (error) {
     message = { error: String(error?.message ?? error).slice(0, 1024) }
   }

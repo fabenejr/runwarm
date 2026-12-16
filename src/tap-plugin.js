@@ -1,7 +1,7 @@
 // node-tap plugin. The tap runner hosts the application pool and
 // test files reach it through t.withApp().
 import { randomBytes } from 'node:crypto'
-import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -22,6 +22,10 @@ export const config = {
   'app-coverage': {
     type: 'boolean',
     description: 'Include application worker V8 coverage in the tap report',
+  },
+  'app-track-imports': {
+    type: 'boolean',
+    description: 'Track worker imports for tap --changed (requires Node module.registerHooks)',
   },
   'app-metrics': {
     type: 'boolean',
@@ -76,20 +80,22 @@ function host(t) {
 
   // Plugins load synchronously and the runner copies process.env right after,
   // so the address and token are chosen here instead of read back from listen().
-  const dir = process.platform === 'win32' ? undefined : mkdtempSync(join(tmpdir(), 'runwarm-'))
+  const dir = process.platform === 'win32' ? undefined : join(tmpdir(), 'runwarm-' + randomBytes(8).toString('hex'))
   const path = dir ? join(dir, 'pool.sock') : '\\\\.\\pipe\\runwarm-' + randomBytes(16).toString('hex')
   const token = randomBytes(32).toString('hex')
   process.env.RUNWARM_SOCKET = path
   process.env.RUNWARM_TOKEN = token
 
-  const pool = startCoordinator(pathToFileURL(file).href, size, metrics, { path, token, timeoutMs, prewarm, instances })
-  // Reported from the teardown below.
-  pool.catch(() => {})
+  // With no changed tests tap returns without running teardown. Start only when
+  // tap queues a file, after registering its reporter but before spawning tests.
+  t.once('subtestAdd', () => {
+    if (dir) mkdirSync(dir, { mode: 0o700 })
+    const pool = startCoordinator(pathToFileURL(file).href, size, metrics, { path, token, timeoutMs, prewarm, instances })
+    pool.catch(() => {}) // Reported by closePool.
+    t.t.teardown(() => closePool(pool))
+  })
 
-  let closed = false
-  async function closePool() {
-    if (closed) return
-    closed = true
+  async function closePool(pool) {
     try {
       await (await pool).close()
     } finally {
@@ -107,12 +113,6 @@ function host(t) {
         }
       }
     }
-  }
-  // Keep a fallback for runs with no tests. tap runs teardowns in reverse order,
-  // so register again after its reporter to flush worker coverage before reporting.
-  queueMicrotask(() => t.t.teardown(closePool))
-  if (process.env.TAP_APP_COVERAGE === '1') {
-    t.once('subtestAdd', () => t.t.teardown(closePool))
   }
 }
 

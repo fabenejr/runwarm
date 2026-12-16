@@ -3,6 +3,7 @@ export declare const config: {
   'app-workers': { type: 'number'; default: number; description: string }
   'app-metrics': { type: 'boolean'; description: string }
   'app-coverage': { type: 'boolean'; description: string }
+  'app-track-imports': { type: 'boolean'; description: string }
   'app-metrics-file': { type: 'string'; description: string }
   'app-prewarm': { type: 'number'; default: number; description: string }
   'app-instances': { type: 'number'; default: number; description: string }

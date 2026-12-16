@@ -5,6 +5,7 @@ import { execFile, spawn } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import * as nodeModule from 'node:module'
 import { setTimeout as delay } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import selfsigned from 'selfsigned'
@@ -37,6 +38,31 @@ const alive = pid => {
     return error.code !== 'ESRCH'
   }
 }
+
+test('queued reservations keep FIFO order through cancellation and shutdown', async () => {
+  const pool = new Pool('', 1, undefined, 10000)
+  const slot = pool.entries[0]
+  slot.worker = { alive: true, async retire() {} }
+  const clients = Array.from({ length: 5 }, () => new AbortController())
+  const order = []
+  const requests = clients.map(({ signal }, index) => pool.acquire(signal).then(entry => {
+    order.push(index)
+    return entry
+  }))
+  const held = await requests[0]
+  clients[2].abort()
+  await assert.rejects(requests[2], { name: 'AbortError' })
+  pool.release(held)
+  pool.release(await requests[1])
+  const next = await requests[3]
+  assert.deepEqual(order, [0, 1, 3])
+  const rejected = assert.rejects(requests[4], /Pool is closing/)
+  await pool.close()
+  await rejected
+  pool.release(next)
+  assert.equal(pool.leased, 0)
+  assert.equal(pool.waiters.size, 0)
+})
 
 for (const first of ['sync', 'throw', 'reject']) {
   test('worker drains outstanding instances on stop with dispose mode ' + first, async t => {
@@ -122,6 +148,37 @@ describe('runwarm tap plugin', { skip }, () => {
       t.same(await response.json(), { id: 1 })
     }))
   `)
+
+  test('tap --changed selects only consumers of worker imports', async t => {
+    const { env } = await scenario(t)
+    const file = await passingCase()
+    const other = await source('unrelated.test.js', "import t from 'tap'; t.pass('unrelated')")
+    const dep = await source('worker-only.js', 'export const value = 1')
+    const profile = await source('tracked.js', `
+      import './worker-only.js'
+      export { default } from '../examples/fastify/profile.js'
+    `)
+    const args = runArgs([file, other], { profile, extra: ['--app-track-imports'] })
+    const initial = await tap(args, env)
+    if (!nodeModule.registerHooks) {
+      failed(initial, /app-track-imports requires Node.js/)
+      return
+    }
+    passed(initial)
+    const unchanged = await tap(['--changed', ...args], env)
+    passed(unchanged)
+    assert.match(unchanged.output, /No new tests to run/)
+    await source('worker-only.js', 'export const value = 2')
+    const changed = await tap(['--changed', ...args], env)
+    passed(changed)
+    assert.match(changed.output, /creates the first order/)
+    assert.doesNotMatch(changed.output, /unrelated/)
+    await rm(join(project.dir, dep))
+    const deleted = await tap(['list', '--changed', ...args], env)
+    passed(deleted)
+    assert.match(deleted.output, /basic\.test\.js/)
+    assert.doesNotMatch(deleted.output, /unrelated/)
+  })
 
   test('app-coverage includes the HTTP handler in the tap report', async t => {
     const { env } = await scenario(t)

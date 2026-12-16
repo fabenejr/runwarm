@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Enable `--app-track-imports` on Node.js 24 to include worker imports in `tap --changed`. Runs with no selected tests now exit without starting a coordinator.
+- Cancel queued reservations without rebuilding the waiting list and stop searching for a worker as soon as an idle one is available.
 - Enable `--app-coverage` to include V8 coverage from application workers in tap reports.
 - Run the Fastify benchmark with `--framework sqlite` on Node.js 24 to exercise a temporary database and queued jobs.
 

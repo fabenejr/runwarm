@@ -61,6 +61,8 @@ Pass them on the command line or set them in `.taprc`.
 | --- | --- | --- |
 | `app-profile` | none | Module whose default export is the application profile. The plugin stays idle without it |
 | `app-workers` | `1` | Maximum number of running applications |
+| `app-coverage` | off | Include worker V8 coverage in the [tap report](#application-coverage) |
+| `app-track-imports` | off | Record application imports for [changed test selection](#running-changed-tests) |
 | `app-metrics` | off | Write one `runwarm metrics: {...}` JSON line to stderr when the run ends. The default tap reporter hides the runner's stderr, so use `2>&1` or `app-metrics-file` |
 | `app-metrics-file` | none | Write the same metrics as JSON to this file when the run ends. It works without `app-metrics` |
 | `app-instances` | `1` | Cases each worker serves at the same time, each with an application instance of its own. Above `1` needs a profile with `instance` and `dispose` hooks, see [Isolated instances](#isolated-instances) |
@@ -160,9 +162,16 @@ Use `npx tap --app-profile=profile.js --app-coverage --coverage-report=html` to 
 
 RunWarm writes V8 data to `.tap/coverage` after the worker's stop hook and before tap builds its report. Coverage includes all cases served by that worker. A worker that crashes or times out before it can flush may contribute no data. Per-test coverage maps do not filter worker output.
 
+## Running changed tests
+
+On Node.js 24 with tap 21, enable `app-track-imports: true` in `.taprc` and run the full suite once. Then use `npx tap --changed`. To check the selection without running tests, use `npx tap list --changed`.
+
+When a case releases its application, RunWarm records the local modules loaded so far by that worker in the test process's tap dependency list. Later cases in the same process receive only new paths from that worker. A shared worker can therefore cause extra tests to run. Files read through the filesystem, dependencies under `node_modules` and imports made only during shutdown are excluded. Rerun the full suite after switching profiles or enabling tracking.
+
+Tracking requires Node's `module.registerHooks` and tap 21's process information record. On Node.js 22.12, leave this option off.
+
 ## Limitations
 
-- `tap --changed` does not track imports made only in application workers.
 - Each run loads one profile.
 - node-tap still runs every test file in its own process. RunWarm saves application startups, not test process startups.
 - Interrupting the runner behaves as in plain node-tap, which can wait for the test timeout before exiting. If the runner is killed, workers exit without running `stop`.
@@ -298,7 +307,6 @@ npm run --silent benchmark -- --framework fastify --bootstrap-ms 0
 RunWarm is at version 0.x: until 1.0.0, a minor version can still change options or profile hook behavior, and the [changelog](CHANGELOG.md) marks each such change. The acceptance suite installs the package as a user would and covers reuse and reset, concurrent reservations, failing profiles, crashed workers, disconnected clients and interrupted runs.
 
 - Compare the SQLite benchmark with a production CI suite using an external database and job queue.
-- Track application imports for `tap --changed`.
 - Evaluate multiple profiles per run.
 
 ## Contributing
