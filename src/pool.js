@@ -1,5 +1,6 @@
 import { fork } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { resolve } from 'node:path'
 
 // The application under test must not open pool sessions of its own.
 function workerEnv() {
@@ -7,6 +8,9 @@ function workerEnv() {
   delete env.RUNWARM_SOCKET
   delete env.RUNWARM_TOKEN
   delete env.RUNWARM_IDLE
+  if (env.TAP_APP_COVERAGE === '1' && env.TAP_DISABLE_COVERAGE !== '1') {
+    env.NODE_V8_COVERAGE = resolve(env.TAP_CWD || process.cwd(), '.tap/coverage')
+  }
   return env
 }
 

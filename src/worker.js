@@ -1,4 +1,5 @@
 import { defineAppProfile, isIsolatedProfile } from './client.js'
+import { takeCoverage } from 'node:v8'
 
 // Time from process start to this module, reported as part of the cold start.
 const processStartMs = performance.now()
@@ -137,5 +138,7 @@ process.on('message', async ({ id, action, ...fields }) => {
       Object.assign(message.metrics, { processStartMs, importMs, bootstrapMs })
     }
   }
+  // The pool kills the worker immediately after the stop reply, before Node's exit flush.
+  if (action === 'stop' && process.env.NODE_V8_COVERAGE) takeCoverage()
   process.send({ id, ...message })
 })

@@ -123,6 +123,20 @@ describe('runwarm tap plugin', { skip }, () => {
     }))
   `)
 
+  test('app-coverage includes the HTTP handler in the tap report', async t => {
+    const { env } = await scenario(t)
+    const file = await passingCase()
+    passed(await tap(['--app-profile=examples/fastify/profile.js', '--app-coverage',
+      '--coverage-report=json', '--allow-incomplete-coverage', '--reporter=tap', file], env))
+    const report = JSON.parse(await readFile(join(project.dir, '.tap/report/coverage-final.json'), 'utf8'))
+    const entry = Object.values(report).find(item => item.path.replaceAll('\\', '/').endsWith('/examples/fastify/profile.js'))
+    assert.ok(entry, 'profile is included in the coverage report')
+    const lines = (await readFile(entry.path, 'utf8')).split('\n')
+    const handler = Object.keys(entry.statementMap).find(id =>
+      lines[entry.statementMap[id].start.line - 1].includes('orders.push('))
+    assert.ok(entry.s[handler] > 0, 'POST handler executed')
+  })
+
   for (const framework of ['https', 'fastify']) {
     test(framework + ' reuses one app across two files and resets each case', async t => {
       const { dir, env, events } = await scenario(t)

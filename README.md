@@ -154,9 +154,15 @@ The runner listens on a Unix socket in a private temporary directory, or on a na
 - `RunWarm is idle`: the plugin is loaded but no profile is set. Pass `--app-profile=<module>` or set `app-profile` in `.taprc`.
 - `EPERM: operation not permitted, symlink` on Windows while running `tap plugin add`: Windows only lets a process create directory symlinks with developer mode (Settings > System > For developers) or an elevated shell. Reopen the terminal and the editor after enabling it. This comes from node-tap's plugin build, not from RunWarm. To check the permission, run `node -e "require('fs').symlinkSync(process.cwd(), 'link-test', 'dir')"` and delete `link-test` afterwards.
 
+## Application coverage
+
+Use `npx tap --app-profile=profile.js --app-coverage --coverage-report=html` to include worker code in tap's report. Remove `disable-coverage: true` from your configuration first. Worker coverage is off by default.
+
+RunWarm writes V8 data to `.tap/coverage` after the worker's stop hook and before tap builds its report. Coverage includes all cases served by that worker. A worker that crashes or times out before it can flush may contribute no data. Per-test coverage maps do not filter worker output.
+
 ## Limitations
 
-- Coverage and `--changed` do not follow the application process.
+- `tap --changed` does not track imports made only in application workers.
 - Each run loads one profile.
 - node-tap still runs every test file in its own process. RunWarm saves application startups, not test process startups.
 - Interrupting the runner behaves as in plain node-tap, which can wait for the test timeout before exiting. If the runner is killed, workers exit without running `stop`.
@@ -172,6 +178,16 @@ type-strip-only: true
 ```
 
 For TypeScript tests, this uses Node's native type stripping and bypasses tap's TypeScript compilation and type checking.
+
+### SQLite and background jobs
+
+On Node.js 24, run the [Fastify and SQLite profile](examples/sqlite/profile.js) across all four modes with the following command.
+
+```sh
+npm run --silent benchmark -- --framework sqlite --files 12 --cases 2 --jobs 4 --workers 4 --bootstrap-ms 0
+```
+
+Each application opens a private temporary SQLite database. A POST inserts an order and queues a job to mark it as indexed on a later event-loop turn. GET waits for queued jobs and returns only indexed orders. Reset waits for the queue before deleting rows. Closing the database removes its temporary storage. The report records both Fastify and SQLite versions.
 
 ### Local benchmark with native type stripping
 
@@ -275,14 +291,14 @@ The Actions figures come from the `Application pool benchmark` workflow on GitHu
 npm run --silent benchmark -- --framework fastify --bootstrap-ms 0
 ```
 
-`--framework` accepts `fastify`, `express` and `nestjs`, and `--mode` picks `per-case`, `per-file`, `pooled` or `instanced` (all four by default). `--instances` sets the cases each worker serves in the `instanced` mode and defaults to `--jobs`. Pass `--no-type-strip-only` to measure with tap's default TypeScript loader. The JSON output records which setting was used. `--resources` adds CPU and memory sampling: on Linux with procps, GNU `time` and GNU `timeout`, and on Windows through CIM in PowerShell. To reproduce the historical local comparison on a 12-core machine, run `npm run --silent benchmark -- --framework nestjs --files 30 --cases 4 --jobs 12 --workers 12 --bootstrap-ms 0 --mode per-file --mode pooled --mode instanced --no-type-strip-only --resources`. `node benchmark/chart.js` draws the charts from the result files.
+`--framework` accepts `fastify`, `express`, `nestjs` and `sqlite`, and `--mode` picks `per-case`, `per-file`, `pooled` or `instanced` (all four by default). `--instances` sets the cases each worker serves in the `instanced` mode and defaults to `--jobs`. Pass `--no-type-strip-only` to measure with tap's default TypeScript loader. The JSON output records which setting was used. `--resources` adds CPU and memory sampling: on Linux with procps, GNU `time` and GNU `timeout`, and on Windows through CIM in PowerShell. To reproduce the historical local comparison on a 12-core machine, run `npm run --silent benchmark -- --framework nestjs --files 30 --cases 4 --jobs 12 --workers 12 --bootstrap-ms 0 --mode per-file --mode pooled --mode instanced --no-type-strip-only --resources`. `node benchmark/chart.js` draws the charts from the result files.
 
 ## Status and roadmap
 
 RunWarm is at version 0.x: until 1.0.0, a minor version can still change options or profile hook behavior, and the [changelog](CHANGELOG.md) marks each such change. The acceptance suite installs the package as a user would and covers reuse and reset, concurrent reservations, failing profiles, crashed workers, disconnected clients and interrupted runs.
 
-- Measure a real CI suite with a database-backed profile and background jobs.
-- Collect application coverage and track changed files for `tap --changed`.
+- Compare the SQLite benchmark with a production CI suite using an external database and job queue.
+- Track application imports for `tap --changed`.
 - Evaluate multiple profiles per run.
 
 ## Contributing

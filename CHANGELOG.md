@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Enable `--app-coverage` to include V8 coverage from application workers in tap reports.
+- Run the Fastify benchmark with `--framework sqlite` on Node.js 24 to exercise a temporary database and queued jobs.
+
 ## 0.3.1
 
 - Workers now finish disposing outstanding instances and run `shutdown` even when a synchronous `dispose` hook returns nothing or throws. The first cleanup failure is preserved.

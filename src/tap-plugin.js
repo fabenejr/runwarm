@@ -19,6 +19,10 @@ export const config = {
     default: 1,
     description: 'Maximum number of warm application workers',
   },
+  'app-coverage': {
+    type: 'boolean',
+    description: 'Include application worker V8 coverage in the tap report',
+  },
   'app-metrics': {
     type: 'boolean',
     description: 'Print pool metrics to stderr when the run ends',
@@ -82,8 +86,10 @@ function host(t) {
   // Reported from the teardown below.
   pool.catch(() => {})
 
-  // The teardown plugin may not be applied yet while this plugin is loading.
-  queueMicrotask(() => t.t.teardown(async () => {
+  let closed = false
+  async function closePool() {
+    if (closed) return
+    closed = true
     try {
       await (await pool).close()
     } finally {
@@ -101,7 +107,13 @@ function host(t) {
         }
       }
     }
-  }))
+  }
+  // Keep a fallback for runs with no tests. tap runs teardowns in reverse order,
+  // so register again after its reporter to flush worker coverage before reporting.
+  queueMicrotask(() => t.t.teardown(closePool))
+  if (process.env.TAP_APP_COVERAGE === '1') {
+    t.once('subtestAdd', () => t.t.teardown(closePool))
+  }
 }
 
 // The test file followed by the names of the test and its parents, so cases with
