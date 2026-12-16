@@ -8,6 +8,17 @@ const exec = promisify(execFile)
 const root = new URL('../', import.meta.url)
 const { packages } = JSON.parse(await readFile(new URL('package-lock.json', root), 'utf8'))
 
+test('SQLite jobs finish before reset and isolated cases do not share orders', async () => {
+  const { stdout } = await exec(process.execPath, [
+    'benchmark/run.js', '--framework', 'sqlite', '--files', '2', '--cases', '2',
+    '--jobs', '2', '--workers', '1', '--rounds', '1', '--bootstrap-ms', '0',
+  ], { cwd: root })
+  const report = JSON.parse(stdout)
+  assert.equal(report.framework.sqlite, process.versions.sqlite)
+  assert.equal(report.runs.length, 4)
+  for (const run of report.runs) assert.equal(run.reset.count, 4)
+})
+
 for (const enabled of [true, false]) {
   test('benchmark with type-strip-only ' + enabled, async () => {
     const args = ['benchmark/run.js', '--files', '1', '--cases', '1', '--rounds', '1', '--bootstrap-ms', '0']

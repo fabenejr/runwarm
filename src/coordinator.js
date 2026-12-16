@@ -35,12 +35,13 @@ export async function startCoordinator(profileURL, size, metrics, { path, token,
     // that leaves the worker untouched.
     let opened = false
     let closing = false
-    async function closeCase() {
+    async function closeCase(offset) {
       closing = true
       const resetAt = metrics && performance.now()
       try {
-        const { leakedGlobals } = await pool.closeCase(slot, caseName, instanceId)
+        const { leakedGlobals, imports } = await pool.closeCase(slot, caseName, instanceId, offset)
         if (leakedGlobals) reportGlobals(caseName, leakedGlobals)
+        return imports
       } catch (error) {
         metrics?.resetFailed()
         throw error
@@ -74,7 +75,9 @@ export async function startCoordinator(profileURL, size, metrics, { path, token,
       send(socket, { url: app.url, workerId: app.workerId })
       const request = await receive(stream)
       if (request.release !== true) throw new Error('Expected release')
-      await closeCase()
+      const imports = await closeCase(Number.isSafeInteger(request.offset) && request.offset >= 0 ? request.offset : 0)
+      // Frame paths separately so a large import graph fits the protocol limit.
+      if (imports?.length) socket.write(imports.map(file => JSON.stringify({ file }) + '\n').join(''))
       send(socket, { ok: true })
     } catch (error) {
       if (slot?.worker && opened) {

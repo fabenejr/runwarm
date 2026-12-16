@@ -23,6 +23,26 @@ export function defineAppProfile(profile) {
   return profile
 }
 
+const offsets = new Map()
+
+async function release(socket, stream, workerId) {
+  const offset = offsets.get(workerId)
+  send(socket, { release: true, offset })
+  let reply = await receive(stream)
+  if (!reply.file) return
+  // tap 21 stores dependencies here until the test process exits.
+  const info = globalThis[Symbol.for('@tapjs/processinfo.ProcessInfoNodeData')]
+  if (!Array.isArray(info?.files)) throw new Error('app-track-imports requires tap processinfo')
+  let count = offset ?? 0
+  while (reply.file) {
+    info.files.push(reply.file)
+    count++
+    reply = await receive(stream)
+  }
+  // Concurrent cases can finish out of order.
+  offsets.set(workerId, Math.max(count, offsets.get(workerId) ?? 0))
+}
+
 export async function withApp(caseName, run) {
   const path = process.env.RUNWARM_SOCKET
   const token = process.env.RUNWARM_TOKEN
@@ -48,8 +68,7 @@ export async function withApp(caseName, run) {
       callbackError = error
     }
     try {
-      send(socket, { release: true })
-      await receive(stream)
+      await release(socket, stream, workerId)
     } catch (error) {
       if (callbackFailed) throw new AggregateError([callbackError, error], 'Test and cleanup failed')
       throw error

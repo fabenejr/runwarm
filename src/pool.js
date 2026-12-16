@@ -1,5 +1,6 @@
 import { fork } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { resolve } from 'node:path'
 
 // The application under test must not open pool sessions of its own.
 function workerEnv() {
@@ -7,6 +8,9 @@ function workerEnv() {
   delete env.RUNWARM_SOCKET
   delete env.RUNWARM_TOKEN
   delete env.RUNWARM_IDLE
+  if (env.TAP_APP_COVERAGE === '1' && env.TAP_DISABLE_COVERAGE !== '1') {
+    env.NODE_V8_COVERAGE = resolve(env.TAP_CWD || process.cwd(), '.tap/coverage')
+  }
   return env
 }
 
@@ -90,7 +94,8 @@ export class Pool {
     this.timeoutMs = timeoutMs
     this.capacity = capacity
     this.entries = Array.from({ length: size }, () => ({ worker: null, active: 0, draining: false, retiring: null }))
-    this.waiters = []
+    // A Set preserves arrival order and lets disconnected clients leave directly.
+    this.waiters = new Set()
     this.background = new Set()
     this.closing = false
     this.leased = 0
@@ -112,7 +117,9 @@ export class Pool {
     if (this.closing) return undefined
     let best
     for (const entry of this.entries) {
-      if (this.usable(entry) && entry.active < this.capacity && (!best || entry.active < best.active)) best = entry
+      if (!this.usable(entry) || entry.active >= this.capacity) continue
+      if (entry.active === 0) return entry
+      if (!best || entry.active < best.active) best = entry
     }
     if (best) return best
     // A position is reused only after its previous worker has fully stopped.
@@ -136,20 +143,20 @@ export class Pool {
     return new Promise((resolve, reject) => {
       const waiter = { resolve, reject }
       const abort = () => {
-        this.waiters = this.waiters.filter(item => item !== waiter)
+        this.waiters.delete(waiter)
         reject(signal.reason)
       }
       signal.addEventListener('abort', abort, { once: true })
       waiter.detach = () => signal.removeEventListener('abort', abort)
-      this.waiters.push(waiter)
+      this.waiters.add(waiter)
     })
   }
 
   dispatch() {
-    while (this.waiters.length) {
+    for (const waiter of this.waiters) {
       const entry = this.pick()
       if (!entry) return
-      const waiter = this.waiters.shift()
+      this.waiters.delete(waiter)
       waiter.detach()
       waiter.resolve(this.lease(entry))
     }
@@ -159,8 +166,8 @@ export class Pool {
     return entry.worker.command('prepare', { caseName })
   }
 
-  closeCase(entry, caseName, instanceId) {
-    return entry.worker.command('reset', { caseName, instanceId })
+  closeCase(entry, caseName, instanceId, offset) {
+    return entry.worker.command('reset', { caseName, instanceId, offset })
   }
 
   // Starts up to `count` workers ahead of the first test. Cases that arrive during
@@ -211,10 +218,11 @@ export class Pool {
 
   async close() {
     this.closing = true
-    for (const waiter of this.waiters.splice(0)) {
+    for (const waiter of this.waiters) {
       waiter.detach()
       waiter.reject(new Error('Pool is closing'))
     }
+    this.waiters.clear()
     // Warm-up commands and background stops are bounded by the hook timeout.
     while (this.background.size) await Promise.allSettled(this.background)
     // Every worker is retired even when another one fails to stop.
