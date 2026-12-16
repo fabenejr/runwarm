@@ -50,7 +50,8 @@ export async function createProject() {
     }
     await writeFile(join(dir, 'package.json'), JSON.stringify(consumer))
     await writeFile(join(dir, 'package-lock.json'), JSON.stringify(lock))
-    await run('npm ci --no-audit --no-fund')
+    // Node 22.12 ships npm 10, which resolves the overrides differently from npm 11.
+    await run('npx --yes --package npm@11.19.1 -- npm ci --no-audit --no-fund')
     await run('npx tap plugin add runwarm/plugin')
     const tapManifest = JSON.parse(await readFile(join(dir, 'node_modules/tap/package.json'), 'utf8'))
     return { dir, remove, tap: join(dir, 'node_modules/tap', tapManifest.bin.tap) }
